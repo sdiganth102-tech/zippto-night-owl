@@ -137,12 +137,39 @@ OPTIONS = {
     "staged_fade":dict(schedule="staged",fade=8),
 }
 GROWTH = [-.015,0,.005,.01,.02]
+RATES = range(6,16)
+for rate in RATES:
+    OPTIONS[f"cut{rate}"] = dict(cut=rate/100)
+    OPTIONS[f"staged{rate}"] = dict(cut=rate/100, schedule="staged")
+
+
+def operating_cases(paths):
+    """Reprice all 112 weekly shifts without closing stores. Keep service unchanged."""
+    results=[]
+    for rate in [0,*RATES]:
+        for g in GROWTH:
+            p=paths[f"cut{rate}" if rate else "unchanged",g]
+            for cost in [2300,2100,2000,1800,1700]:
+                for saving in [0,4]:
+                    gains=112*(SHIFT-cost)+saving*p.orders
+                    net=p.weekly_cm+gains
+                    total=net.cumsum()
+                    def crossing(series):
+                        positive=series.index[series>=0]
+                        return int(positive[0]) if len(positive) else None
+                    results.append(dict(cut_pct=rate,growth_pct=100*g,shift_inr=cost,
+                        saving_per_order_inr=saving,orders_13w=p.orders.loc[:13].sum(),
+                        orders_26w=p.orders.loc[:26].sum(),cm_13w=total[13],cm_26w=total[26],
+                        weekly_break_even=crossing(net),forecast_recovered=crossing(total),
+                        full_recovery=crossing(total+PRIOR)))
+    return pd.DataFrame(results)
 
 
 def build():
     out=ROOT/"results"
     out.mkdir(exist_ok=True)
     paths={(key,g):project(**args,growth=g) for key,args in OPTIONS.items() for g in GROWTH}
+    operating_cases(paths).round(6).to_csv(out/"operating_cases.csv",index=False)
     ledger=pd.concat(paths,names=["policy","growth","week"]).reset_index()
     ledger.round(6).to_csv(out/"outlook_weekly.csv",index=False)
     summary=[]

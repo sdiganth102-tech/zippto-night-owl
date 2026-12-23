@@ -2,7 +2,7 @@
 
 **Night delivery lost ₹6.32 lakh in eight weeks.** Each night order contributed ₹48.71 after rider and packaging costs. Keeping stores open cost ₹70.23 per order, leaving a shortfall of ₹21.52.
 
-[Live Streamlit dashboard](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html) · [Fast browser version](https://sdiganth102-tech.github.io/zippto-night-owl/) · [Full report](output/pdf/Zippto_Night_Owl.pdf) · [CFO memo](output/pdf/CFO_Memo.pdf) · [12 answers and queries](answers.md)
+[Live Streamlit dashboard](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html) · [Fast browser version](https://sdiganth102-tech.github.io/zippto-night-owl/) · [Five-page brief](output/pdf/Night_Owl_Brief.pdf) · [Full report](output/pdf/Zippto_Night_Owl.pdf) · [CFO memo](output/pdf/CFO_Memo.pdf) · [12 answers and queries](answers.md)
 
 ## [Explore the fee-waiver scenarios](https://sdiganth102-tech.github.io/zippto-night-owl/#forecast)
 
@@ -24,11 +24,24 @@ The forecast starts on 23 November 2026. The four-week result covers 28 days end
 
 ## Decision
 
-Phase out the night fee waiver in a controlled pilot. Test fewer night shifts in Gurugram and Hyderabad where savings are verifiable. Measure all-hours contribution and delivery times before expanding. The experiment randomized the waiver only. It cannot measure the effect of launching or closing the whole service.
+Test a weekly 8% reduction in remaining night waivers and verify whether the 16 stores can operate at ₹2,000 per shift. Separately test fewer shifts in Gurugram and Hyderabad. Measure all-hours contribution and delivery times before expanding. The experiment randomized the waiver only. It cannot measure the effect of launching or closing the whole service.
 
 ### Six-month operating outlook
 
-[Report pages 6–11](output/pdf/Zippto_Night_Owl.pdf#page=6) compare restoring the ₹25 fee and reducing night shifts. At flat demand, retaining all current policies costs ₹22.17 lakh in night contribution over 26 weeks. Cutting remaining waivers by 10% weekly brings the loss to ₹16.50 lakh. Testing 14 night stores for four weeks and 12 thereafter, alongside the fee change, lowers it to ₹7.09 lakh.
+The [decision brief](output/pdf/Night_Owl_Brief.pdf) covers current performance, unchanged policy, all weekly waiver cuts from 6% to 15%, operating costs and the CFO decision. The [full report](output/pdf/Zippto_Night_Owl.pdf) also shows all 26 weeks of free shares on page 5 and ends with the same memo.
+
+| Policy at flat demand | Next 13 weeks | Next 26 weeks |
+|---|---:|---:|
+| No changes | −₹11.08 lakh | −₹22.17 lakh |
+| Cut remaining waivers by 8% each week | −₹9.35 lakh | −₹17.07 lakh |
+| Also reduce each shift from ₹2,300 to ₹2,000 | −₹4.98 lakh | −₹8.34 lakh |
+| Also save ₹3 per rider delivery and ₹1 on packaging | −₹3.19 lakh | −₹4.81 lakh |
+
+[All 550 operating cases](results/operating_cases.csv) cover 11 waiver policies including no change, five demand paths, five shift costs and two variable-cost assumptions. Fields ending in _pct use percentages. Each case keeps all 16 stores open. The cost targets are illustrative and assume service quality holds. Under the final policy at 1% sustained weekly demand growth, six-month contribution reaches +₹3.20 lakh.
+
+### Alternative with fewer open stores
+
+[Report pages 10–15](output/pdf/Zippto_Night_Owl.pdf#page=10) compare restoring the ₹25 fee and reducing night shifts. At flat demand, retaining all current policies costs ₹22.17 lakh in night contribution over 26 weeks. Cutting remaining waivers by 10% weekly brings the loss to ₹16.50 lakh. Testing 14 night stores for four weeks and 12 thereafter, alongside the fee change, lowers it to ₹7.09 lakh.
 
 | Underlying weekly demand growth with both changes | First 13 weeks | First 26 weeks | First nonnegative week | Recover launch and subsequent losses |
 |---|---:|---:|---:|---:|
@@ -60,10 +73,10 @@ All windows are in 2026, in IST. Night begins at 00:00 and ends before 04:00. Th
 | M1 · Data quality | [Cleaning audit](results/quality.md) and [independent CSV checks](CSV_AGENTS.md) cover all six inputs. |
 | M2 · Unit economics | [Four-page comparison](output/pdf/Zippto_Unit_Economics_16_Weeks.pdf) and [weekly city totals](results/city_week.csv). The full calendar contains 896 scheduled store-nights. |
 | M3 · Business questions | [Answer table](answers.md) with one SQL query per result. [Complete SQLite calculations](answers.sql) and [runner](night_owl.py). |
-| M4 · Fee waiver | [Balance](results/balance.csv), [diagnostics](results/diagnostics.json), [effects](results/effects.csv), [adjustment](results/adjusted.csv) and [weekly estimates](results/weekly.csv). Report pages 3 and 4 explain the analysis. |
+| M4 · Fee waiver | [Balance](results/balance.csv), [diagnostics](results/diagnostics.json), [effects](results/effects.csv), [adjustment](results/adjusted.csv) and [weekly estimates](results/weekly.csv). Report pages 7 and 8 explain the analysis. |
 | M5 · Dashboard | Filter by city, store, day/night, week and assignment. Select a city to drill into stores or a weekly bar to filter. Download the displayed table. Experiment and forecast tabs are network-wide. |
 | M6 · Decision | [One-page CFO memo](output/pdf/CFO_Memo.pdf). |
-| M7 · AI judgment | Page 12 of the [report](output/pdf/Zippto_Night_Owl.pdf) describes an AI indexing error, its correction and the independent checks. |
+| M7 · AI judgment | Page 16 of the [report](output/pdf/Zippto_Night_Owl.pdf) describes an AI indexing error, its correction and the independent checks. |
 | Bonus · Day behavior | [Customer cohorts](results/day_cohorts.csv) compare night buyers with customers without night orders, including zero-order users. Differences are night buyers less everyone else. This is an observational comparison. |
 | Bonus · Forecast | [Four weekly estimates](results/forecast.csv) and [backtest results](results/diagnostics.json). The last observed week had the lowest mean absolute error in four rolling one-week tests. The low and high scenarios repeat historical extremes. |
 | Bonus · Chat | Open **Ask the data** in the dashboard. Ask “Which city has the lowest night margin?” then “What about Mumbai?” or “Night orders by week”. The browser uses metric rules and a small nearest-example text classifier. Answers use aggregate lookups. It has no external model, account access or ability to run arbitrary SQL. |

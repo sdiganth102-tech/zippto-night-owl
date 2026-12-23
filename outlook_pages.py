@@ -41,7 +41,7 @@ def chart(paths):
 def draw(start,text,paths,replay):
     c=ui.c
     flat=paths["unchanged",0]
-    start(6,"Night outlook   /   Pricing","What happens when the ₹25 fee returns?",
+    start(10,"Night outlook   /   Pricing","What happens when the ₹25 fee returns?",
           "Night service handled 29,343 orders, or 16.89% of all deliveries since launch. We cannot tell how many would have happened during the day. The fee test helps estimate how many orders might stay.")
     section(177,"How many orders might stay?")
     text(200,"The paid group placed 0.6501 orders per assigned user against 0.7467 with free delivery. Dividing the first by the second gives 87.1%. Assume 87 of every 100 orders losing a waiver still arrive as paid orders. The trial compared groups and never observed how buyers react to losing a benefit.",247)
@@ -63,7 +63,7 @@ def draw(start,text,paths,replay):
             "Even if all 3,538 weekly orders stayed and every buyer paid ₹25, the network would lose about ₹37,777 a week. This is night contribution after the costs in the supplied sheet. Corporate overhead and future customer value are excluded.",94)
     c.showPage()
 
-    start(7,"Night outlook   /   Store operations","Can fewer stores cover the same area?",
+    start(11,"Night outlook   /   Store operations","Can fewer stores cover the same area?",
           "Test shorter night rosters before reducing coverage. For a second option, move orders to nearby stores only where capacity and travel times allow. Keep daytime service intact.")
     section(174,"A two-step trial in Gurugram and Hyderabad")
     text(197,"In weeks 1–4, test pausing the midnight shifts at SGUR00 and SHYD02, which served 1,269 and 1,240 night orders in eight weeks. From week 5, add SGUR02 and SHYD00 only if the trial passes. These four stores handled 17.3% of network night orders.",246)
@@ -85,8 +85,8 @@ def draw(start,text,paths,replay):
             "The two remaining stores in each affected city would average about 80% more orders per site than the four-store average at the same local demand. The data give no routes or spare capacity. Check address coverage, peak rider loads and delivery promises first.",95)
     c.showPage()
 
-    start(8,"Night outlook   /   26 weeks","How losses could change over six months",
-          "The plan cuts waivers 10% weekly and moves from 14 to 12 stores in week 5. Growth compounds on 3,538 orders from week 1 before fee and coverage losses.")
+    start(12,"Night outlook   /   26 weeks","How losses could change over six months",
+          "This alternative cuts waivers 10% weekly and moves from 14 to 12 stores in week 5. Growth compounds on 3,538 orders from week 1 before fee and coverage losses.")
     section(176,"Contribution by period","₹ lakh   /   each row covers only that period")
     rows=[]
     cases=[flat]+[paths["staged10",g] for g in [-.015,0,.01,.02]]
@@ -103,7 +103,7 @@ def draw(start,text,paths,replay):
             "Deliveries fall from 91,988 to 84,879. The first 13 weeks lose ₹4.72 lakh versus ₹11.08 lakh unchanged. By May, the staged plan loses ₹7.09 lakh in total. Adding the ₹6.32 lakh already lost brings the full shortfall to ₹13.41 lakh.",99)
     c.showPage()
 
-    start(9,"Night outlook   /   Break-even","When would nights pay for themselves?",
+    start(13,"Night outlook   /   Break-even","When would nights pay for themselves?",
           "A positive week covers that week’s costs. The next milestone is repaying losses since the forecast began. Full recovery also covers the ₹6.32 lakh lost during the launch.")
     section(175,"Break-even milestones for the staged plan","13 and 26 weeks in ₹ lakh")
     rows=[]
@@ -138,7 +138,7 @@ def draw(start,text,paths,replay):
             "If growth lasts only eight weeks at 1% and then stops, the plan loses ₹3.61 lakh over 26 weeks. The first positive week slips to week 27. The business still has a cumulative deficit after a year.",83)
     c.showPage()
 
-    start(10,"Night outlook   /   Uncertainty","How likely is a profit?",
+    start(14,"Night outlook   /   Uncertainty","How likely is a profit?",
           "The trial provides strong evidence that charging the fee improves contribution per assigned user before shift costs. Eight weeks of operations cannot establish reliable odds of future profitability.")
     section(175,"Would past weeks cover the new costs?","Week 26 policy applied to each observed week")
     rows=[]
@@ -165,7 +165,7 @@ def draw(start,text,paths,replay):
             "Verify at least ₹1,725 saved per paused shift and 80% of affected orders retained locally. Compare with the 80.31% on-time and 2.72% refund baselines. Restore coverage if service deteriorates. Refit the forecast weekly and pause expansion while losses persist.",88)
     c.showPage()
 
-    start(11,"Night outlook   /   Operating decision","Which combination should Zippto test?",
+    start(15,"Night outlook   /   Operating decision","Which combination should Zippto test?",
           "Start with a measured fee rollout and test the shift savings separately. At flat demand, even an immediate end to waivers leaves a loss if a quarter of paused shift costs remain.")
     section(177,"Fee and store decisions together","Contribution over 26 weeks in ₹ lakh")
     rows=[]

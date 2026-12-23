@@ -20,7 +20,7 @@ class OutlookTests(unittest.TestCase):
         script="""
         const S=require('./docs/scenario.js'), s=S.baseline(require('./docs/metrics.json'));
         const runs=[];
-        for (const cut of [0,8,10,100]) for (const growth of [-1.5,0,1,2])
+        for (const cut of [0,6,7,8,9,10,11,12,13,14,15,100]) for (const growth of [-1.5,0,0.5,1,2])
           for (const cadence of [1,4])
             runs.push([cut,growth,cadence,S.project({...s,cut,growth,cadence}).weeks]);
         console.log(JSON.stringify(runs))
@@ -32,6 +32,26 @@ class OutlookTests(unittest.TestCase):
                 self.assertAlmostEqual(row.weekly_cm,js["cm"])
                 self.assertAlmostEqual(row.including_history,js["balance"],places=5)
                 self.assertEqual(row.target_orders,js["target"])
+
+    def test_operating_grid(self):
+        paths={(name,g):m.project(**opts,growth=g) for name,opts in m.OPTIONS.items()
+               if name=="unchanged" or name in {f"cut{i}" for i in m.RATES} for g in m.GROWTH}
+        runs=m.operating_cases(paths)
+        self.assertEqual(len(runs),550)
+        self.assertFalse(runs.duplicated(["cut_pct","growth_pct","shift_inr","saving_per_order_inr"]).any())
+        for r in runs.itertuples():
+            key=f"cut{r.cut_pct}" if r.cut_pct else "unchanged"
+            p=paths[key,r.growth_pct/100]
+            cm=p.orders*(m.BASE+r.saving_per_order_inr)+p.paid*25-112*r.shift_inr
+            self.assertAlmostEqual(cm.iloc[:13].sum(),r.cm_13w)
+            self.assertAlmostEqual(cm.iloc[:26].sum(),r.cm_26w)
+        target=runs.query("cut_pct==8 and growth_pct==1 and shift_inr==2000 and saving_per_order_inr==4").iloc[0]
+        self.assertEqual((target.weekly_break_even,target.forecast_recovered,target.full_recovery),(10,19,31))
+        self.assertEqual(round(target.cm_26w),319576)
+        for rate in m.RATES:
+            p=paths[f"cut{rate}",0]
+            for w in range(1,27):
+                self.assertAlmostEqual(p.loc[w,"free"],3538*m.FREE*(1-rate/100)**w)
 
     def test_order_and_cost_bridge(self):
         p=m.project(schedule="staged")
