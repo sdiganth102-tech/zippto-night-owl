@@ -4,6 +4,8 @@ import io
 import pandas as pd
 from pypdf import PdfReader, PdfWriter
 import unit_economics_report as ui
+import night_outlook
+import outlook_pages
 from unit_economics_report import ROOT, L, R, W, H, Canvas, txt, line, box, dot, para, section, table, callout, ink, teal, red, slate, mint, grid, pale
 
 output=ROOT/"output/pdf"
@@ -24,11 +26,15 @@ def start(num,label,title,sub):
     txt(L,99,title,24.5,"B")
     assert para(124,sub,11.4,16.3) <= 157
     line(L,819,R,819)
-    txt(L,839,"3 Aug - 22 Nov 2026   /   IST",9,"S",slate)
-    for x,t,url in [(215,"Dashboard",dashboard),(303,"Answers & SQL",base+"/blob/main/answers.md"),(410,"Source files",base)]:
+    outlook=6<=num<=11
+    txt(L,839,"From 23 Nov 2026   /   IST" if outlook else "3 Aug - 22 Nov 2026   /   IST",9,"S",slate)
+    links=[(215,"Dashboard",dashboard),(303,"Answers & SQL",base+"/blob/main/answers.md"),(410,"Source files",base)]
+    if outlook:
+        links=[(215,"Fee simulator",dashboard+"#forecast"),(303,"All scenarios",base+"/blob/main/results/outlook_cases.csv"),(410,"Model",base+"/blob/main/night_outlook.py")]
+    for x,t,url in links:
         txt(x,839,t,9,"B",teal)
         c.linkURL(url,(x,H-843,x+80,H-827),relative=0,thickness=0)
-    txt(R,839,f"{num:02d}   /   06",9,"B",teal,"right")
+    txt(R,839,f"{num:02d}   /   12" if num>1 else "CFO MEMO",9,"B",teal,"right")
 
 def text(y,body,limit,size=10.7):
     end=para(y,body,size,15.6)
@@ -40,8 +46,8 @@ def row(label,r,n):
     return [label,*[f"{r[k]:.{n}f}" for k in ["control","free","diff"]],
             f"{r.low:.{n}f} to {r.high:.{n}f}",pv(r.p)]
 
-start(1,"Memo to the CFO   /   Decision on night service","End the blanket waiver and narrow the pilot",
-      "Keep a paid pilot in Bengaluru and Mumbai. Pause expansion and test fewer open stores in Gurugram and Hyderabad wherever closing shifts would actually save costs.")
+start(1,"Memo to the CFO   /   Decision on night service","Phase out waivers and test fewer shifts",
+      "Hold expansion. Restore the ₹25 fee on 10% of remaining waived demand each week. Test two fewer night shifts in Gurugram and Hyderabad combined before considering four.")
 box(L,170,R-L,79,ink)
 for i,(value,label) in enumerate([("-₹6.32 lakh","Night contribution"),("-₹21.52","Per night delivery"),("+14.85%","Orders per user with waiver")]):
     x=54+i*178
@@ -54,16 +60,16 @@ for i,(title,desc) in enumerate([
      "Across 29,343 night deliveries, each order earned ₹48.71 after riding and packaging costs. The store shifts cost ₹70.23 per delivery. Gurugram and Hyderabad accounted for 83.8% of the shortfall. Bengaluru lost only ₹1.77 per order."),
     ("The fee waiver bought frequency at a loss.",
      "Across 42,000 assigned users, the waiver raised night orders per user by 14.85%. Night contribution before shared costs fell ₹12.48 per assigned user over eight weeks. The 95% interval puts the loss between ₹10.80 and ₹14.16."),
-    ("The evidence for a lasting habit is weak.",
-     "The weekly order advantage fell by 66% between the first and last four weeks. Night buyers placed 3.439 daytime orders each versus 3.437 for other users. Their high night repeat rate alone cannot establish a gain in daytime demand.")]):
+    ("At flat demand, the proposed changes still leave a loss.",
+     "At 3,538 potential orders a week, the next 26 weeks lose ₹22.17 lakh unchanged, ₹16.50 lakh with fee changes alone or ₹7.09 lakh with fewer shifts too. The combined plan assumes 87% of affected orders switch to paid, 80% transfer to open stores and 75% of shift costs disappear.")]):
     y=315+i*95
     txt(L,y,f"0{i+1}",11,"B",teal)
     txt(L+34,y,title,12,"B")
     assert para(y+19,desc,10.7,15.2,slate,L+34,R-L-34)<=y+70
 section(604,"What could change the decision")
-text(627,"The experiment only randomized the fee. Closing a site could displace demand, slow deliveries or leave wages unchanged. Eight weeks cannot establish customer lifetime value. Even control orders lost ₹8.31 each after allocating shared shifts at observed demand.",681)
+text(627,"At 1% weekly growth, the combined plan covers weekly costs in week 12 and earns just ₹14,268 over 26 weeks. Night volume actually fell 10.34% from the first to last week. Slower service, continuing wages or a brief demand surge could erase the gain. Only the waiver was randomized.",681)
 callout(701,"Next test and decision rule",
-        "Randomize comparable store catchments across paid service and reduced coverage. Track all-hours contribution, including actual shift savings, along with on-time delivery and repeat use. Expand only if contribution improves and service holds up.",94)
+        "Keep a randomized fee holdout. Check payroll savings and spare capacity before moving orders. After four weeks, proceed only if all-hours contribution improves against comparable areas and delivery quality holds. Pages 6–11 of the report show the financial tests.",94)
 c.showPage()
 
 start(2,"Data quality   /   Business answers","From raw events to 316,981 deliveries",
@@ -152,7 +158,8 @@ callout(707,"The network needs roughly 5,289 orders per week to cover shifts",
         "Even a repeat of the strongest observed week would leave a gap. The high scenario is not a prediction bound. With only eight weeks and four backtests, demand could fall below the baseline or rise above the high. Reforecast after any fee or coverage change.",94)
 c.showPage()
 
-start(6,"AI judgment   /   Verification","How we checked the AI-assisted work",
+outlook_pages.draw(start,text,*night_outlook.build())
+start(12,"AI judgment   /   Verification","How we checked the AI-assisted work",
       "AI drafted the cleaning rules, SQL, analysis code, dashboard and report. The team can reproduce the figures from the original ZIP and inspect every calculation in the linked repository.")
 section(187,"One concrete mistake")
 text(212,"An early AI-generated calculation used the Boolean launch flag as a row selector when assigning store costs to grouped totals. Pandas interpreted it as a mask of the wrong length and stopped with an indexing error. A period summary made this way could not be used.",265)
@@ -162,7 +169,7 @@ for i,(heading,body) in enumerate([
     ("Data quality","A separate checker read raw CSV rows using Python dates and decimal amounts. It compared every output field. Eight deliberate changes to synthetic outputs all triggered failures."),
     ("Economics","A second calculation in SQLite started from the original ZIP and matched counts, GMV, discounts, fees and contribution for all 96 week, city and service-band combinations."),
     ("Experiment","The assignment roster retained zero-order users. All 15,754 treated night orders had zero fees and every control night order had a ₹25 fee. Regression adjustment tested baseline imbalance."),
-    ("Dashboard","Every supported selection uses independently grouped buyer counts. The chat reads only published totals, keeps follow-up context and limits answers to supported questions.")]):
+    ("Scenarios","The fee projections match the dashboard. Replaying all eight weeks unchanged reproduces observed contribution. The model deducts each lost order once and charges for idle shifts.")]):
     y=397+i*68
     txt(L,y,heading,10.8,"B",teal)
     assert para(y,body,10.4,14.6,ink,L+94,R-L-94)<y+48
@@ -172,13 +179,13 @@ text(781,"All monetary amounts are INR. The analysis uses the supplied Zippto Ni
 c.showPage()
 c.save()
 reader=PdfReader(buffer)
-assert len(reader.pages)==6
+assert len(reader.pages)==12
 for memo in [True,False]:
     writer=PdfWriter()
-    writer.append(reader,pages=(0,1 if memo else 6))
+    writer.append(reader,pages=(0,1 if memo else 12))
     if not memo:
         writer.append(str(ui.OUT),outline_item="Appendix | Unit economics")
-        for i,name in enumerate(["CFO memo","Cleaning and 12 answers","Experiment","Novelty","Day orders and forecast","AI judgment"]):
+        for i,name in enumerate(["CFO memo","Cleaning and 12 answers","Experiment","Novelty","Day orders and forecast","Restoring fees","Night stores","Six-month outlook","Break-even dates","Sensitivity and pilot","Policy comparison","AI judgment"]):
             writer.add_outline_item(name,i)
     writer.add_metadata({"/Title":"Zippto Night Owl | "+("CFO memo" if memo else "Analysis and decision"),"/Author":"Zippto Night Owl project"})
     file=output/("CFO_Memo.pdf" if memo else "Zippto_Night_Owl.pdf")

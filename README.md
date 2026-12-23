@@ -24,7 +24,25 @@ The forecast starts on 23 November 2026. The four-week result covers 28 days end
 
 ## Decision
 
-End the blanket night fee waiver. Keep a paid pilot in Bengaluru and Mumbai. Test fewer open stores in Gurugram and Hyderabad where shift costs can be saved. Measure all-hours contribution and the effect on delivery times before expanding. The experiment randomized the waiver only. It cannot measure the effect of launching or closing the whole service.
+Phase out the night fee waiver in a controlled pilot. Test fewer night shifts in Gurugram and Hyderabad where savings are verifiable. Measure all-hours contribution and delivery times before expanding. The experiment randomized the waiver only. It cannot measure the effect of launching or closing the whole service.
+
+### Six-month operating outlook
+
+[Report pages 6–11](output/pdf/Zippto_Night_Owl.pdf#page=6) compare restoring the ₹25 fee and reducing night shifts. At flat demand, retaining all current policies costs ₹22.17 lakh in night contribution over 26 weeks. Cutting remaining waivers by 10% weekly brings the loss to ₹16.50 lakh. Testing 14 night stores for four weeks and 12 thereafter, alongside the fee change, lowers it to ₹7.09 lakh.
+
+| Underlying weekly demand growth with both changes | First 13 weeks | First 26 weeks | First nonnegative week | Recover launch and subsequent losses |
+|---|---:|---:|---:|---:|
+| −1.5% | −₹7.07 lakh | −₹15.90 lakh | Beyond 52 weeks | Beyond 52 weeks |
+| Flat | −₹4.72 lakh | −₹7.09 lakh | Beyond 52 weeks | Beyond 52 weeks |
+| +1% for eight weeks only | −₹3.30 lakh | −₹3.61 lakh | Week 27 | Beyond 52 weeks |
+| +1% sustained | −₹2.99 lakh | +₹14,268 | Week 12 | Week 37 |
+| +2% sustained | −₹1.11 lakh | +₹8.72 lakh | Week 8 | Week 24 |
+
+The pilot assumes 87.1% of orders losing a waiver switch to paid delivery. Of orders still placed at a paused site, 80% move to another store at ₹5 extra each. Each paused night saves 75% of ₹2,300. The model uses historical store shares and pooled order economics, with no additional capacity investment. These inputs need operational testing. The eight launch weeks do not support a probability of profitability.
+
+Run `python night_outlook.py` using the published aggregates to reproduce [policy comparisons](results/outlook_cases.csv), [weekly calculations](results/outlook_weekly.csv) and [historical stress tests](results/outlook_replay.csv). Amounts in the CSVs are rupees, rates are fractions, and blank milestone cells mean no crossing within 52 weeks. The [model](night_outlook.py) charges for lost volume after each change in sequence. Week 1 starts on 23 November 2026. The 26-week results exclude the prior ₹6.32 lakh loss. Full recovery includes it.
+
+### Recorded results
 
 | Metric | Before launch, 3 Aug to 27 Sep | After launch, 28 Sep to 22 Nov | After launch, night only |
 |---|---:|---:|---:|
@@ -45,7 +63,7 @@ All windows are in 2026, in IST. Night begins at 00:00 and ends before 04:00. Th
 | M4 · Fee waiver | [Balance](results/balance.csv), [diagnostics](results/diagnostics.json), [effects](results/effects.csv), [adjustment](results/adjusted.csv) and [weekly estimates](results/weekly.csv). Report pages 3 and 4 explain the analysis. |
 | M5 · Dashboard | Filter by city, store, day/night, week and assignment. Select a city to drill into stores or a weekly bar to filter. Download the displayed table. Experiment and forecast tabs are network-wide. |
 | M6 · Decision | [One-page CFO memo](output/pdf/CFO_Memo.pdf). |
-| M7 · AI judgment | Page 6 of the [report](output/pdf/Zippto_Night_Owl.pdf) describes an AI indexing error, its correction and the independent checks. |
+| M7 · AI judgment | Page 12 of the [report](output/pdf/Zippto_Night_Owl.pdf) describes an AI indexing error, its correction and the independent checks. |
 | Bonus · Day behavior | [Customer cohorts](results/day_cohorts.csv) compare night buyers with customers without night orders, including zero-order users. Differences are night buyers less everyone else. This is an observational comparison. |
 | Bonus · Forecast | [Four weekly estimates](results/forecast.csv) and [backtest results](results/diagnostics.json). The last observed week had the lowest mean absolute error in four rolling one-week tests. The low and high scenarios repeat historical extremes. |
 | Bonus · Chat | Open **Ask the data** in the dashboard. Ask “Which city has the lowest night margin?” then “What about Mumbai?” or “Night orders by week”. The browser uses metric rules and a small nearest-example text classifier. Answers use aggregate lookups. It has no external model, account access or ability to run arbitrary SQL. |
@@ -68,7 +86,7 @@ python -m pip install -r requirements.txt
 python run_agents.py --run runs/check1
 python night_owl.py
 python analysis.py runs/check1
-python -m unittest -v test_agents test_results
+python -m unittest -v test_agents test_results test_outlook
 python report.py runs/check1
 ```
 
