@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>Zippto · Streamlit dashboard</title>
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@0.85.1/build/stlite.css">
 <style>body{margin:0;background:#f3f6f5}#notice{padding:10px 18px;background:#102937;font:14px sans-serif;color:#e4f6f5}#notice a{color:#a4f5de}#root{height:calc(100vh - 42px)}</style></head>
@@ -8,9 +9,13 @@
 <script type="module">
 import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@0.85.1/build/stlite.js";
 const files={};
-await Promise.all(["streamlit_app.py","index.html","app.js","style.css","metrics.json"].map(async file=>{
+await Promise.all(["streamlit_app.py","index.html","app.js","style.css","scenario.js","forecast.js","forecast.css","metrics.json"].map(async file=>{
   const res=await fetch(file);if(!res.ok)throw new Error(file);
   files[file]=await res.text()
 }));
+if(location.hash==="#forecast"){
+  files["index.html"]=files["index.html"].replace("<body>",'<body data-start="forecast">');
+  document.querySelector("#notice a").href="./#forecast";
+}
 mount({entrypoint:"streamlit_app.py",files},document.getElementById("root"));
 </script></body></html>

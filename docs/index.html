@@ -2,6 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><title>Zippto · Night Owl</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="forecast.css">
+<link rel="icon" href="data:,">
 </head>
 <body>
 <header><div class="wrap">
@@ -34,10 +36,10 @@
 </section>
 <section id="test" hidden></section><section id="plan" hidden></section>
 <section id="chat" hidden><span class="kicker">LOCAL QUERY ASSISTANT</span><h1>Ask the data</h1>
-<article><p>Ask about orders, value, margin, refunds, punctuality or repeat purchases. Specify a city, week, group or hour band. Follow-ups remember the previous selection. This local search uses aggregate data and a fixed set of metrics.</p>
+<article><p>Ask about past performance or try a free-delivery scenario. Forecast questions update the <button class="link" id="open-plan">Forecast charts ↗</button>. Questions stay in your browser.</p>
 <div class="samples"></div><div id="messages" aria-live="polite"></div>
 <form id="ask"><input id="q" aria-label="Question" placeholder="Which city lost the most per night order?" required maxlength="240"><button>Ask ↗</button></form>
 <button class="subtle" id="clear">Clear conversation</button></article></section>
 <footer>Zippto v1.1 · All dates in IST · Verified aggregates only
 <a href="https://github.com/sdiganth102-tech/zippto-night-owl" target="_blank" rel="noopener">Source &amp; methods ↗</a></footer>
-</main><script src="app.js"></script></body></html>
+</main><script src="scenario.js"></script><script src="forecast.js"></script><script src="app.js"></script></body></html>

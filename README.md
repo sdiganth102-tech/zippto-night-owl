@@ -4,6 +4,24 @@
 
 [Live Streamlit dashboard](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html) · [Fast browser version](https://sdiganth102-tech.github.io/zippto-night-owl/) · [Full report](output/pdf/Zippto_Night_Owl.pdf) · [CFO memo](output/pdf/CFO_Memo.pdf) · [12 answers and queries](answers.md)
 
+## [Explore the fee-waiver scenarios](https://sdiganth102-tech.github.io/zippto-night-owl/#forecast)
+
+Ask “Compare 8% and 10% weekly cuts” and then “What if demand grows 2%?” in the Forecast tab. Select **Compare all** to see 32 combinations of two cuts, two intervals, two interpretations and four retention assumptions. Select a result to chart it. The simulation runs locally and supports CSV downloads. [Streamlit forecast](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html#forecast)
+
+| Weekly reduction in remaining free share | Four-week contribution at flat demand | First weekly break-even with 2% weekly demand growth | Cumulative recovery at 2% |
+|---|---:|---:|---:|
+| No cut | -₹3,41,061 | Week 21 | Week 43 |
+| 8% | -₹3,17,264 | Week 15 | Week 33 |
+| 10% | -₹3,11,902 | Week 14 | Week 32 |
+
+The forecast starts on 23 November 2026. The four-week result covers 28 days ending 20 December. No default network scenario breaks even within 52 weeks at flat demand. The original four-week no-change forecast and backtest remain available below the simulator.
+
+**Inputs.** Week 16 volume is 3,538 orders. Basket value, discount and the 53.69% starting free share use the full eight weeks of night service. The initial proxy for the share of displaced orders that convert to paid delivery is 87.1%, the ratio of control to free orders per assigned user. This is a sensitivity assumption. The experiment never directly measured switching. Set retention to zero to model lost orders or 100% to model a full shift into paid orders. The model holds existing paid orders constant apart from underlying growth.
+
+**Timing.** Growth compounds on potential demand from the first projected week. A relative cut multiplies the remaining eligible share by one minus the cut. A percentage-point cut subtracts a fixed share down to zero. Cuts apply in weeks 1, 2, 3, ... or in weeks 4, 8, 12, ... . The realized free share divides free orders by remaining deliveries. These are scenarios, not causal estimates. A fee or coverage change may itself affect customer behavior and capacity.
+
+**Break-even.** Weekly contribution equals fulfilled orders times goods margin after discounts and variable fulfillment costs, plus paid orders times the fee, less seven nights of store costs. Weekly break-even is the first nonnegative week. Cumulative recovery includes the historical night shortfall and every projected week. The chart horizon only sets the view. Both dates search 52 weeks. Run `node --test test_scenarios.js` to check the arithmetic and supported queries.
+
 ## Decision
 
 End the blanket night fee waiver. Keep a paid pilot in Bengaluru and Mumbai. Test fewer open stores in Gurugram and Hyderabad where shift costs can be saved. Measure all-hours contribution and the effect on delivery times before expanding. The experiment randomized the waiver only. It cannot measure the effect of launching or closing the whole service.

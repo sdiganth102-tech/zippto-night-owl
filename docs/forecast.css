@@ -1,0 +1,51 @@
+/* The simulator shares the Overview palette. Its state is independent of actual-order filters. */
+#plan .ftitle,.fopts,#f-legend,.choices,.slider span,#f-detail{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#f-tiles,.flayout{display:grid;gap:14px;margin-top:18px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#f-tiles .tile strong{font-size:clamp(20px,2vw,27px)}
+#f-policy{font-size:13px;color:var(--muted);max-width:none;margin:12px 0 0}
+#plan .flayout{grid-template-columns:310px minmax(0,1fr);align-items:start}
+#plan .flayout article{margin:0}
+#scenario-chat{border:1px solid #bddad6;background:linear-gradient(100deg,#f2fcf9,white 85%);padding:15px 20px}
+#f-messages{font-size:14px;max-height:230px;overflow:auto}
+#f-messages .bubble{max-width:94%;margin:6px 0}
+#f-messages .question{margin-left:auto}
+#f-question{padding:11px;font-size:15px}
+#f-prompts button{font-size:12px;padding:5px 10px}
+#f-controls label{display:block;margin:12px 0}
+#f-controls details{padding:12px;margin-top:14px;border-radius:8px;background:#f6f9f8}
+#f-controls .choices{margin:10px 0;gap:4px}
+.choices{background:#eef4f3;padding:4px;border-radius:9px;gap:3px}
+.choices button{font-size:13px;flex:1;padding:7px 4px;white-space:nowrap;background:transparent;color:var(--muted)}
+.choices button:hover{background:white;filter:none}
+.choices [aria-pressed=true]{background:#116c61;color:white;box-shadow:0 2px 3px #254e4724}
+.choices button[aria-pressed=true]:hover{background:#13564e;color:white}
+.slider span{justify-content:space-between}
+.slider output{color:var(--accent);font-size:14px;font-weight:700}
+.slider input{display:block;accent-color:var(--accent);width:100%;margin:6px 0 0;padding:0;cursor:pointer}
+#f-proxy{font-size:12px;line-height:1.35}
+#f-legend{font-size:12px;color:var(--muted);margin:17px 0 9px;column-gap:16px}
+#f-legend i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px}
+#f-plot{cursor:crosshair;overflow-x:auto}
+#f-plot svg{width:100%;display:block;min-width:440px}
+#f-detail{padding:13px 15px;background:#f2f7f6;border-radius:9px;justify-content:space-between;align-items:flex-start}
+#f-detail span{display:block;font-size:12px;color:var(--muted)}
+#f-detail b{font-size:18px;letter-spacing:-.4px}
+#f-focus-wrap{display:block;margin:18px 0}
+#f-explain{max-width:95ch}
+#f-comparison tr:has([aria-pressed=true]){background:#e5f5f0}
+#f-comparison .link{border-bottom:1px dotted currentColor}
+#f-table{max-height:350px;margin-bottom:14px}
+#f-grid .fopts{align-items:flex-end}
+#f-grid .fopts label{flex:0 1 225px}
+.matrix-cell{background:#f2f7f6;color:#143b49;min-width:98px;font-weight:600;padding:7px 10px}
+.matrix-cell[aria-pressed=true],.matrix-cell:hover{background:#116c61;color:white}
+#grid-table td{padding:6px 9px}
+#grid-table tr:nth-child(2n+1) td{border-top:1px solid #c1d5d3}
+#grid-table td:nth-child(2){font-weight:700;color:var(--accent)}
+#grid-table th:not(:first-child){text-align:center}
+#grid-table td:not(:first-child){text-align:center}
+#grid-note{max-width:115ch}
+#base-forecast>span{display:block;margin-top:16px}
+#base-forecast h1{font-size:23px}
+@media(max-width:1000px){#plan .flayout{grid-template-columns:260px minmax(0,1fr)}#f-tiles{grid-template-columns:repeat(2,1fr)}#f-detail b{font-size:15px}#plan .flayout article{padding:12px}}
+@media(max-width:800px){#plan .flayout{grid-template-columns:1fr}#plan .flayout #f-graph{grid-row:1}#f-tiles{gap:8px}#scenario-chat{padding:12px}.fopts{gap:6px}.fopts select{font-size:12px;padding:7px 4px}#f-tiles .tile{padding:10px}#f-tiles .tile strong{font-size:19px}.choices button{font-size:12px}#f-detail b{font-size:14px}#f-ask{gap:5px}#f-ask button{padding:10px}#f-detail{gap:5px;padding:9px}#f-detail span{font-size:11px}#f-plot svg{min-width:0}#f-plot{overflow:visible}#f-plot text{font-size:13px}#f-prompts button{text-align:left}}

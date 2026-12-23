@@ -5,7 +5,7 @@ const money=x=>(x<0?"−":"")+"₹"+Math.abs(x).toLocaleString('en-IN',{minimumF
 const pct=x=>x.toFixed(2)+"%";
 const short=x=>Math.abs(x)>=1e7?"₹"+(x/1e7).toFixed(2)+" Cr":Math.abs(x)>=1e5?"₹"+(x/1e5).toFixed(2)+" L":money(x);
 const opt=(k,t)=>`<option value="${k}">${t}</option>`;
-let data,cities,exportRows,context={};
+let data,cities,exportRows,context={},planner;
 const weeks=Array.from({length:16},(_,i)=>String(i+1));
 const labels={full:"All 16 weeks",pre:"Before launch · W1–8",post:"Since launch · W9–16"};
 const date=w=>new Date(Date.UTC(2026,7,3+(w-1)*7)).toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
@@ -126,6 +126,11 @@ const inferMetric=(()=>{
 })();
 function answer(raw){
   const q=raw.toLowerCase().replace(/\bbangalore\b/g,"bengaluru").replace(/\bgurgaon\b/g,"gurugram").replace(/\bbombay\b/g,"mumbai");
+  if(Scenario.isScenario(q)||planner.follow(q)){
+    context={};
+    return planner.reply(q);
+  }
+  planner.clear();
   if(/forecast|predict/.test(q))return "Across all cities, the baseline is 3,538 night orders per week, or 14,152 over 23 November to 20 December. See Forecast for the backtest.";
   if(/conversion|lift|experiment|waiver/.test(q))return "Across all assigned users in weeks 9–16, free delivery raised night orders per user by 14.85% (95% interval 10.09% to 19.83%). Conversion rose 0.35 percentage points (p = 0.377). Night contribution before shared costs fell ₹12.48 per user.";
   if(/habit|daytime.*night users|night users.*day/.test(q))return "Over weeks 9–16, night buyers placed 3.439 daytime orders each versus 3.437 for everyone else. The difference was inconclusive. Customers selected themselves into night ordering.";
@@ -179,11 +184,13 @@ function start(payload){
   };
   $("reset").onclick=reset;
   $("ask").onsubmit=e=>{e.preventDefault();if($("q").value.trim())ask($("q").value.trim())};
-  $("clear").onclick=()=>{context={};$("messages").replaceChildren()};
-  for(const text of ["Which city has the lowest night margin?","Night orders by week","Mumbai night repeat rate","What was the lift?","Forecast night demand"]){
+  $("clear").onclick=()=>{context={};planner.clear();$("messages").replaceChildren()};
+  $("open-plan").onclick=()=>page("plan");
+  for(const text of ["Which city has the lowest night margin?","Night orders by week","Mumbai night repeat rate","What was the lift?","Forecast night demand","Compare 8% and 10% weekly cuts"]){
     const el=document.createElement("button");el.textContent=text;el.onclick=()=>{context={};ask(text)};document.querySelector(".samples").append(el);
   }
-  details();reset();page("explore");$("loading").hidden=true;
+  details();planner=createForecast(data);reset();
+  page(location.hash==="#forecast"||document.body.dataset.start==="forecast"?"plan":"explore");$("loading").hidden=true;
 }
 if(window.zipptoData)start(window.zipptoData);
 else fetch("metrics.json").then(r=>r.json()).then(start).catch(e=>{$("loading").textContent="Could not load the dashboard. Please refresh.";console.error(e)});
