@@ -1,0 +1,76 @@
+# Zippto Night Owl
+
+**Night delivery lost ₹6.32 lakh in eight weeks.** Each night order contributed ₹48.71 after rider and packaging costs. Keeping stores open cost ₹70.23 per order, leaving a shortfall of ₹21.52.
+
+[Live Streamlit dashboard](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html) · [Fast browser version](https://sdiganth102-tech.github.io/zippto-night-owl/) · [Full report](output/pdf/Zippto_Night_Owl.pdf) · [CFO memo](output/pdf/CFO_Memo.pdf) · [12 answers and queries](answers.md)
+
+## Decision
+
+End the blanket night fee waiver. Keep a paid pilot in Bengaluru and Mumbai. Test fewer open stores in Gurugram and Hyderabad where shift costs can be saved. Measure all-hours contribution and the effect on delivery times before expanding. The experiment randomized the waiver only. It cannot measure the effect of launching or closing the whole service.
+
+| Metric | Before launch, 3 Aug to 27 Sep | After launch, 28 Sep to 22 Nov | After launch, night only |
+|---|---:|---:|---:|
+| Delivered orders | 143,255 | 173,726 | 29,343 |
+| AOV | ₹576.79 | ₹558.37 | ₹475.08 |
+| Contribution per order | ₹97.48 | ₹77.13 | -₹21.52 |
+| Total contribution | ₹139.64 lakh | ₹133.99 lakh | -₹6.32 lakh |
+
+All windows are in 2026, in IST. Night begins at 00:00 and ends before 04:00. The other 20 hours count as day. Costs cover the items in the supplied sheet. These results exclude corporate overhead and any future value from customer retention.
+
+## Explore the evidence
+
+| Area | Files and interpretation |
+|---|---|
+| M1 · Data quality | [Cleaning audit](results/quality.md) and [independent CSV checks](CSV_AGENTS.md) cover all six inputs. |
+| M2 · Unit economics | [Four-page comparison](output/pdf/Zippto_Unit_Economics_16_Weeks.pdf) and [weekly city totals](results/city_week.csv). The full calendar contains 896 scheduled store-nights. |
+| M3 · Business questions | [Answer table](answers.md) with one SQL query per result. [Complete SQLite calculations](answers.sql) and [runner](night_owl.py). |
+| M4 · Fee waiver | [Balance](results/balance.csv), [diagnostics](results/diagnostics.json), [effects](results/effects.csv), [adjustment](results/adjusted.csv) and [weekly estimates](results/weekly.csv). Report pages 3 and 4 explain the analysis. |
+| M5 · Dashboard | Filter by city, store, day/night, week and assignment. Select a city to drill into stores or a weekly bar to filter. Download the displayed table. Experiment and forecast tabs are network-wide. |
+| M6 · Decision | [One-page CFO memo](output/pdf/CFO_Memo.pdf). |
+| M7 · AI judgment | Page 6 of the [report](output/pdf/Zippto_Night_Owl.pdf) describes an AI indexing error, its correction and the independent checks. |
+| Bonus · Day behavior | [Customer cohorts](results/day_cohorts.csv) compare night buyers with customers without night orders, including zero-order users. Differences are night buyers less everyone else. This is an observational comparison. |
+| Bonus · Forecast | [Four weekly estimates](results/forecast.csv) and [backtest results](results/diagnostics.json). The last observed week had the lowest mean absolute error in four rolling one-week tests. The low and high scenarios repeat historical extremes. |
+| Bonus · Chat | Open **Ask the data** in the dashboard. Ask “Which city has the lowest night margin?” then “What about Mumbai?” or “Night orders by week”. The browser uses metric rules and a small nearest-example text classifier. Answers use aggregate lookups. It has no external model, account access or ability to run arbitrary SQL. |
+
+## How to interpret the experiment
+
+- The randomized unit is a customer. The two groups had 21,098 free and 20,902 control assignees. All night treatment orders paid ₹0 and all night control orders paid ₹25. Pre-launch labels indicate eventual assignment.
+- Night orders per assigned user rose by **14.85%** (95% interval 10.09% to 19.83%). Conversion moved by +0.35 percentage points (p = 0.377). Orders per buyer rose, although this is conditional on a post-treatment choice.
+- With shifts held fixed, night contribution before store costs **fell ₹12.48 per assigned user** (95% interval -₹14.16 to -₹10.80). The effect on all-hours contribution before store costs was -₹7.47 per user. Allocated margins include the store-night cost shared equally among observed deliveries and depend on both groups’ demand.
+- The early advantage of 0.0180 additional orders per person per week shrank to 0.0061. The paired late-minus-early contrast was -0.0119 (95% interval -0.0159 to -0.0079). Novelty is plausible. This pattern cannot identify the reason.
+- In the experiment tables `diff` means free less control. The exceptions are relative lift in percent and the decay contrast. The conversion difference is in percentage points. Intervals use large-sample user-level errors, a ratio influence function for order-weighted outcomes and log scale for relative lift. Weekly and secondary tests are exploratory. A displayed p-value of zero denotes numerical underflow.
+- Baseline activity and tenure showed small imbalances. Regression adjustment with centered baseline covariates, interactions and HC1 errors kept the frequency and margin results similar. See [analysis code](analysis.py).
+
+## Reproduce
+
+The public site needs no input files. To rebuild from source, place the [original v1.1 ZIP](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797833337810-zippto_night_owl_v1.1.zip) in the project root as `zippto_night_owl_v1.1.zip`. Keep the archive private. Python 3.11 or later is required.
+
+```sh
+python -m pip install -r requirements.txt
+python run_agents.py --run runs/check1
+python night_owl.py
+python analysis.py runs/check1
+python -m unittest -v test_agents test_results
+python report.py runs/check1
+```
+
+These commands assume a fresh checkout. For another run use a new directory throughout. The PDF scripts use Segoe UI fonts under `C:/Windows/Fonts`. The other steps are independent of these fonts. The narratives describe this specific release. Review them before applying the scripts to another dataset.
+
+### Dashboard
+
+The Streamlit entry point uses the [stlite browser runtime](https://github.com/whitphx/stlite) on GitHub Pages. It renders a self-contained interactive component built from the same CSS, JavaScript and aggregates as the fast browser version. The first Streamlit load downloads the runtime. Use the fast version on slow networks.
+
+```sh
+python -m pip install -r docs/requirements.txt
+python -m streamlit run docs/streamlit_app.py
+```
+
+For a local lightweight server run `python -m http.server 8000 --directory docs`. The aggregate data contains no order, rider or customer identifiers. The smallest displayed group has 53 buyers. All repeat rates use distinct buyers in the specific selection. The current release has zero idle store-nights. A guard stops the dashboard export if that changes, while the unit economics model always charges the full calendar.
+
+## Three walkthrough questions
+
+**Why normalize timestamps before removing duplicates?** Only 1,133 copies are exact. City aliases and UTC formatting hide another 2,569. Conflicting normalized events halt processing. Refund IDs retain their -R suffix until after deduplication.
+
+**How does margin work?** Multiply GMV after discounts by 22%, add fees received, then deduct rider cost, ₹7 packaging and ₹2,300 per enabled store per night. Net GMV deducts refunds once. The supplied revenue rule uses gross GMV less discounts. The appendix shows a refund sensitivity.
+
+**Could the result be wrong?** The randomization protects the fee comparison under the usual assumptions. Shared capacity, customer selection in buyer-only measures, short follow-up and multiple comparisons limit interpretation. A separate randomized coverage test is needed to assess closing stores.

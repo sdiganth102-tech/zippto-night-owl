@@ -1,0 +1,17 @@
+# Local data and generated runs
+*.zip
+runs/
+data/raw/
+data/cleaned/
+orders.csv
+customers.csv
+stores.csv
+riders.csv
+experiment_assignment.csv
+cost_rider_by_hour.csv
+__pycache__/
+*.pyc
+.venv/
+.env
+tmp/
+.streamlit/secrets.toml

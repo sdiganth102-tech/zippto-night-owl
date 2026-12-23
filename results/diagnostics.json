@@ -1,0 +1,16 @@
+{
+  "srm_p": 0.33887923920748797,
+  "city_p": 0.4924894781041237,
+  "control_n": 20902,
+  "free_n": 21098,
+  "control_buyers": 4426,
+  "free_buyers": 4542,
+  "mae": {
+    "last": 55.0,
+    "mean3": 57.25,
+    "mean4": 89.125,
+    "exp_0.5": 73.3203125
+  },
+  "model": "last",
+  "forecast_total": 14152
+}

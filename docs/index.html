@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Zippto · Night Owl</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><path fill="#92efd5" d="M3 5L13 10Q22 6 31 10L41 5V22Q40 35 22 42Q4 35 3 22Z"/><g fill="#102937"><circle cx="14.5" cy="21" r="8"/><circle cx="29.5" cy="21" r="8"/></g><g fill="white"><circle cx="16" cy="20" r="3"/><circle cx="28" cy="20" r="3"/></g><path d="M19 29H25L22 33Z" fill="#102937"/></svg>
+<div><strong>Night Owl</strong><small>ZIPPTO   /   DELIVERY ECONOMICS</small></div></div>
+<nav><button data-page="explore" class="active">Overview</button><button data-page="test">Experiment</button><button data-page="plan">Forecast</button><button data-page="chat">Ask the data</button></nav>
+<a id="report" href="https://github.com/sdiganth102-tech/zippto-night-owl/blob/main/output/pdf/Zippto_Night_Owl.pdf" target="_blank" rel="noopener">Report ↗</a>
+</div></header>
+<main class="wrap">
+<div id="loading" role="status">Loading verified order totals…</div>
+<section id="explore" hidden>
+<div class="title"><div><span class="kicker">OPERATIONS  /  03 AUG – 22 NOV 2026</span><h1>Delivery performance</h1></div><button id="reset" class="subtle">Reset filters ↺</button></div>
+<div class="filters">
+<label>City<select id="city"></select></label><label>Store<select id="store"></select></label>
+<label>Hour band · IST<select id="band"><option value="night">Night · 00–04</option><option value="day">Day · 04–24</option><option value="all">All hours</option></select></label>
+<label>Period<select id="period"></select></label>
+<label>Experiment group<select id="arm"><option value="both">Both groups</option><option value="control">Control</option><option value="free_delivery">Free delivery</option></select></label>
+</div>
+<div id="metrics" aria-live="polite"></div>
+<div id="insight"></div>
+<div class="panels">
+<article><div class="title"><h2>Weekly trend</h2><select id="measure" aria-label="Trend metric"></select></div><div id="trend"></div><p id="tip" class="note"></p></article>
+<article><h2 id="rankTitle"></h2><p class="note">Contribution per order · ₹</p><div id="ranking"></div></article>
+</div>
+<article class="wide"><div class="title"><h2 id="tableTitle"></h2><button id="download" class="subtle">Export CSV ↓</button></div><div id="table" class="scroll"></div></article>
+<details><summary>Metric definitions and cost allocation</summary>
+<p>Orders are unique delivered purchases. GMV uses gross basket value before discounts and refunds. AOV is GMV divided by orders. Repeat is the share of distinct buyers in the exact selection with at least two matching deliveries. On time includes orders meeting the promise exactly.</p>
+<p>Contribution is 22% of the discounted basket plus collected delivery fees, less rider cost, ₹7 packaging and ₹2,300 per enabled store per night. We divide each store-night cost across all its orders before filtering by group. All 896 scheduled store-nights had orders. The 04:00 boundary belongs to day.</p>
+<p>Week 9 began on 28 September. Earlier weeks show the groups to which customers were later assigned. No pre-launch night service was available. Reported changes across time do not establish causality.</p></details>
+</section>
+<section id="test" hidden></section><section id="plan" hidden></section>
+<section id="chat" hidden><span class="kicker">LOCAL QUERY ASSISTANT</span><h1>Ask the data</h1>
+<article><p>Ask about orders, value, margin, refunds, punctuality or repeat purchases. Specify a city, week, group or hour band. Follow-ups remember the previous selection. This local search uses aggregate data and a fixed set of metrics.</p>
+<div class="samples"></div><div id="messages" aria-live="polite"></div>
+<form id="ask"><input id="q" aria-label="Question" placeholder="Which city lost the most per night order?" required maxlength="240"><button>Ask ↗</button></form>
+<button class="subtle" id="clear">Clear conversation</button></article></section>
+<footer>Zippto v1.1 · All dates in IST · Verified aggregates only
+<a href="https://github.com/sdiganth102-tech/zippto-night-owl" target="_blank" rel="noopener">Source &amp; methods ↗</a></footer>
+</main><script src="app.js"></script></body></html>
