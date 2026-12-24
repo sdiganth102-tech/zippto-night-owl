@@ -161,9 +161,12 @@ def schedule(start,text,p):
     ui.c.showPage()
 
 
-def memo(start,text,p,ops):
-    start(21,"Decision memo   /   Chief Financial Officer","Test the fee change and verify shift savings",
-          "Authorize a four-week test of an 8% weekly reduction in remaining waivers. Seek ₹2,000 shifts at all 16 stores. Budget for a loss until invoices and customer behavior support a better outcome.")
+def memo(start,text,p,ops,study):
+    model=study["basket"]
+    flat,falling=model["cases"][:2]
+    assert flat["days"]==falling["days"]==28 and flat["first_week"] is None and falling["first_week"] is None
+    start(21,"Decision memo   /   Chief Financial Officer","Bigger baskets alone cannot fund nights yet",
+          "Budget for continued losses. Test an 8% weekly reduction in remaining waivers and verify ₹2,000 night shifts separately. The observed basket trend gives no credible break-even date within a year.")
     section(176,"What happens over the next two quarters?","Night contribution in ₹ lakh")
     rows=[]
     def add(label,g,a,b):
@@ -177,17 +180,20 @@ def memo(start,text,p,ops):
         a=ops.loc[(ops.shift_inr==2000)&(ops.cut_pct==r)&(ops.growth_pct==g)&
                   (ops.saving_per_order_inr==s)].iloc[0]
         add("8% cut, ₹2,000 shift"+(" and ₹4 saved per order" if s else ""),g,a.cm_13w,a.cm_26w)
-    table(190,["Operating policy","Growth / wk","13 weeks","26 weeks"],[268,95,90,91],rows,
-          20.8,10,strong=(0,5,9),negative=(2,3))
-    text(440,"From 23 Nov 2026 to 21 Feb or 23 May 2027. Results exclude the ₹6.32 lakh launch loss and overhead. Assume 87.1% of affected orders stay at ₹25. With fewer stores, assume 75% shift savings and 80% order transfers at ₹5 extra each.",491,10.2)
-    section(512,"Three findings behind the recommendation")
+    for i,r in enumerate((flat,falling),1):
+        rows.insert(i,["AOV grows 0.345% every four weeks","Flat" if i==1 else f"{r['weekly_order_rate']:.2%}",
+                       lakh(r["13"]["total_cm"]),lakh(r["26"]["total_cm"])])
+    table(190,["Policy or assumption","Orders / wk¹","13 weeks","26 weeks"],[268,95,90,91],rows,
+          18.4,9.8,strong=(0,1,7,11),negative=(2,3))
+    text(447,"¹ Weekly order growth before policy changes. From 23 Nov 2026 to 21 Feb or 23 May 2027. Totals exclude the ₹6.32 lakh launch loss and overhead. Other rows hold AOV flat. Assume 87.1% stay at ₹25, 75% savings on paused shifts and 80% transfers at ₹5 extra.",490,10)
+    section(510,"Why relying on basket growth is risky")
     for i,(heading,body) in enumerate([
-            ("Demand alone is unlikely to cover the shifts.",
-             "Night volume fell 10.34% from launch week to the last week. Holding demand flat costs ₹22.17 lakh over six months. Even 2% weekly growth leaves ₹7.79 lakh uncovered at current prices and costs."),
-            ("The fee helps, but stores drive the decision.",
-             "The trial favored paid delivery by ₹12.48 per assigned user before shift costs. Weekly waiver cuts of 6% to 15% alone lose ₹17.83 to ₹15.59 lakh. With the 8% cut, ₹2,000 shifts save a further ₹8.74 lakh."),
-            ("The upside depends on both growth and execution.",
-             "At 1% weekly growth, ₹2,000 shifts and ₹4 less per delivery, the 8% plan covers weekly costs in week 10, forecast losses in week 19 and launch losses in week 31. These savings are unverified.")]):
+            ("The increase is too small to establish a trend.",
+             "Night AOV rose from ₹474.28 to ₹475.92 across four-week halves while orders fell 5.20%. The 95% interval for the change spans -₹3.61 to +₹6.88. Among 5,865 returning buyers, average spend fell ₹0.23."),
+            ("At 3,538 orders a week, the average basket must reach ₹584.62.",
+             f"Compounding from ₹{model['base']:.2f} with fees and costs fixed gives ₹{flat['52']['aov']:.2f} by week 52 and a ₹{-flat['52']['total_cm']/1e5:.2f} lakh annual loss. Weekly costs would be covered only in week {flat['mechanical_week']} if growth persisted. Eight weeks cannot support that forecast."),
+            ("Test changes that directly affect contribution.",
+             "Charging ₹25 earned ₹12.48 more per assigned user before store costs in the randomized trial. The final row covers weekly costs in week 10 and recovers launch losses in week 31, conditional on growth and savings.")]):
         y=540+i*61
         txt(L,y,f"0{i+1}",10.4,"B",teal)
         txt(L+30,y,heading,11.2,"B",ink)

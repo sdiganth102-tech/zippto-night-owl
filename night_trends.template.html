@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Night Owl | Orders and basket value</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#122f40;background:#f3f7f6;font:15px/1.5 'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums}header{background:#112e40;color:white;padding:26px 0 28px}main,.wrap{width:min(1120px,94%);margin:auto}main{padding:20px 0 32px}h1,h2,p{margin:0}h1{font-size:clamp(26px,3.2vw,39px);line-height:1.22;letter-spacing:-1.3px;margin:8px 0}h2{font-size:19px;letter-spacing:-.4px}small{font-weight:700;font-size:11px;letter-spacing:1.4px;color:#96ecce}header p{color:#d7ede8;max-width:90ch}article{background:white;border:1px solid #d8e5e4;border-radius:14px;padding:18px 21px;min-width:0}article+article,section,footer{margin-top:16px}.top,.picks,.choice{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.top{justify-content:space-between}.choice{gap:2px;background:#e7efee;padding:4px;border-radius:10px}button,select{font:600 13px 'Segoe UI',Arial;color:#224252;padding:9px 13px;border:0;border-radius:7px;background:transparent;cursor:pointer}select{border:1px solid #c4d8d6;background:white}button[aria-pressed=true]{background:#006e62;color:white}#charts,section{display:grid;grid-template-columns:1fr 1fr;gap:14px}section article{margin:0}#charts{margin:15px 0 8px}.chart{background:#f6f9f9;padding:12px 14px 4px;border-radius:12px;min-width:0}.chart b{font-size:15px}.chart span{float:right;font-weight:650}svg{width:100%;display:block}#readout{background:#e1f4ee;color:#155850;padding:10px 14px;border-radius:9px;font-size:14px}.scroll{overflow:auto}table{border-collapse:collapse;white-space:nowrap;width:100%;text-align:right;font-size:14px;margin:12px 0}td,th{padding:7px 12px;border-bottom:1px solid #e3eceb}th{text-align:right;font-size:12px;color:#425e6e;background:#f0f5f4}td:first-child,th:first-child{text-align:left}td:first-child{font-weight:600}tbody tr:hover{background:#e9f6f4}.down{color:#a03c29}.up{color:#006c5d}.muted,footer{font-size:13px;color:#4a6472}.partial{background:#fff6e4}section p{margin-top:8px}a{color:#006c5d}footer{line-height:1.7}#changes{font-size:14px;margin-top:7px}
+@media(max-width:760px){article{padding:13px}#charts,section{grid-template-columns:1fr}button{padding:9px 8px}.chart{padding:9px}td,th{padding:7px 8px}.chart b,.chart span{font-size:13px}header{padding:20px 0}.picks{gap:7px}}
+</style></head><body>
+<header><div class="wrap"><small>ZIPPTO &nbsp; / &nbsp; NIGHT OWL &nbsp; / &nbsp; OBSERVED ORDERS</small>
+<h1>Night orders fell. Basket value barely moved.</h1>
+<p>Across four cities, night deliveries fell 5.20% from the first four weeks to the next four. Average order value rose ₹1.64, leaving total night GMV down 4.87%.</p></div></header>
+<main><article>
+<div class="top"><div><h2>Orders and average order value</h2><div class="muted">28 Sep – 22 Nov 2026 &nbsp; · &nbsp; All four cities &nbsp; · &nbsp; IST</div></div>
+<div class="picks"><select id="band" aria-label="Service hours"><option value="night">Night · 00–04</option><option value="day">Day · 04–24</option><option value="all">All hours</option></select>
+<div class="choice" aria-label="Time interval"><button data-step="1">Daily</button><button data-step="5">5 days</button><button data-step="7">Weekly</button><button data-step="28">4 weeks</button></div></div></div>
+<div id="charts"></div><div id="readout" aria-live="polite"></div>
+<div id="changes"></div></article>
+<article><div class="top"><h2 id="detail"></h2><span class="muted">Changes compare consecutive complete periods</span></div>
+<div class="scroll"><table><thead><tr><th>Dates in 2026</th><th>Orders</th><th>Change</th><th>Orders / day</th><th>Avg. value</th><th>Change</th><th>Median</th><th>GMV</th><th>Buyers</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="foot" class="muted"></div></article>
+<section><article><h2>Before and after launch</h2><div class="scroll"><table><thead><tr><th>Eight weeks</th><th>Orders</th><th>Avg. value</th></tr></thead><tbody id="before"></tbody></table></div>
+<p>Daytime AOV fell 0.26%. The overall average fell 3.19% as lower-value night orders entered the mix. Pre-launch service ran only during the day.</p>
+</article><article><h2>Did the same customers spend more?</h2><div id="cohort"></div><p class="muted">Each eligible customer has equal weight. The two comparisons use different groups. They describe spending, without isolating the effect of the launch.</p></article></section>
+<footer>Source &nbsp;·&nbsp; Zippto Night Owl v1.1, 316,981 cleaned deliveries. Order time determines the period. Average order value is gross basket GMV divided by deliveries, before discounts, fees and refunds. Product quantities and categories are unavailable. Five-day blocks rotate across weekdays. Full weeks give a consistent weekday mix.<br>
+Checks &nbsp;·&nbsp; Weekly counts and GMV reconciled across all 96 city, week and service-band combinations. <a href="https://github.com/sdiganth102-tech/zippto-night-owl/blob/main/results/city_week.csv">Weekly source totals ↗</a> &nbsp; · &nbsp; <a href="https://github.com/sdiganth102-tech/zippto-night-owl/blob/main/results/quality.md">Cleaning audit ↗</a></footer>
+</main>
+<script>
+const {data,same,day_pair,before}=__DATA__;
+const $=id=>document.getElementById(id),num=x=>x.toLocaleString('en-IN',{maximumFractionDigits:0}),cash=x=>'₹'+x.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const stamp=s=>new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',month:'short',day:'numeric'});
+const range=r=>stamp(r.start)+(r.start===r.end?'':' – '+stamp(r.end));
+const change=x=>x===null?'—':`<span class="${x<0?'down':'up'}">${x>0?'+':''}${x.toFixed(2)}%</span>`;
+let step=5;
+function draw(rows,key,title,col,fmt){
+ const v=rows.map(r=>r[key]),low=Math.floor(Math.min(...v)*.985),high=Math.ceil(Math.max(...v)*1.015);
+ const X=i=>53+393*i/(v.length-1),Y=x=>25+(high-x)*106/(high-low);
+ const ticks=[low,(low+high)/2,high].map(t=>`<text x="43" y="${Y(t)+4}" text-anchor="end">${num(t)}</text><path d="M53 ${Y(t)} H446" stroke="#d6e3e2"/>`).join('');
+ const dots=v.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x)}" r="${v.length>20?2.8:4.5}" fill="${col}"><title>${range(rows[i])} · ${fmt(x)}</title></circle>`).join('');
+ return `<div class="chart"><b>${title}</b><span>${fmt(v[0])} → ${fmt(v.at(-1))}</span><svg viewBox="0 0 485 166" fill="#4b6370" font-size="12" aria-label="${title} over complete periods" role="img">${ticks}<polyline points="${v.map((x,i)=>X(i)+','+Y(x)).join(' ')}" stroke="${col}" stroke-width="2.4" fill="none"/>${dots}<text x="53" y="156">${stamp(rows[0].start)}</text><text x="446" y="156" text-anchor="end">${stamp(rows.at(-1).start)}</text></svg></div>`;
+}
+function render(){
+ const band=$('band').value,rows=data[band+'-'+step],full=rows.filter(r=>r.complete),up=full.filter(r=>r.orders_change_pct>0);
+ document.querySelectorAll('[data-step]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.step===step));
+ $('charts').innerHTML=draw(full,'orders','Delivered orders','#007c71',num)+draw(full,'aov','Average order value (₹)','#6255a5',cash);
+ const periods=full.length-1,first=full[0],last=full.at(-1);
+ $('readout').textContent=`Orders rose in ${up.length} of ${periods} comparisons. Orders and average value rose together in ${up.filter(r=>r.aov_change_pct>0).length} of ${periods}. Charts use complete periods, labeled by start date.`;
+ $('changes').innerHTML='First to last complete period &nbsp; · &nbsp; '+['orders','aov','gmv'].map((k,i)=>['Orders','AOV','GMV'][i]+' '+change((last[k]/first[k]-1)*100)).join(' &nbsp; · &nbsp; ');
+ $('detail').textContent=({night:"Night",day:"Day",all:"All-hours"})[band]+' deliveries by '+({1:'day',5:'five-day period',7:'week',28:'four-week period'})[step];
+ $('rows').innerHTML=rows.map(r=>`<tr class="${r.complete?'':'partial'}"><td>${range(r)}${r.complete?'':' *'}</td><td>${num(r.orders)}</td><td>${change(r.orders_change_pct)}</td><td>${r.orders_daily.toFixed(1)}</td><td>${cash(r.aov)}</td><td>${change(r.aov_change_pct)}</td><td>${cash(r.median)}</td><td>${cash(r.gmv)}</td><td>${num(r.buyers)}</td></tr>`).join('');
+ $('foot').textContent=(step===5?'* 22 Nov is a single remaining day. It is excluded from comparisons and charts. ':'')+'Buyers are unique within each period. All percentage changes use unrounded values.';
+}
+$('before').innerHTML=[['3 Aug – 27 Sep',before],['After · day',data['day-56'][0]],['After · night',data['night-56'][0]],['After · all hours',data['all-56'][0]]].map(([name,r])=>`<tr><td>${name}</td><td>${num(r.orders)}</td><td>${cash(r.aov)}</td></tr>`).join('');
+$('cohort').innerHTML=`<p><b>Night buyers</b> · ${num(same.count)} people ordered at night in both four-week halves. Their average basket went from <b>${cash(same.before)} to ${cash(same.after)}</b>. ${(100*same.up/same.count).toFixed(1)}% spent more per order.</p><p><b>Day buyers</b> · For the ${num(day_pair.count)} people who placed daytime orders in both eight-week windows, average spend went from ${cash(day_pair.before)} to ${cash(day_pair.after)}.</p>`;
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{step=+b.dataset.step;render()});$('band').onchange=render;render();
+</script></body></html>

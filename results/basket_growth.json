@@ -1,0 +1,230 @@
+{
+  "basket": {
+    "base": 475.07597246361996,
+    "fixed": 257600.0,
+    "unit": 48.70962650035784,
+    "volume": 3538,
+    "target": 584.6208378751699,
+    "cases": [
+      {
+        "days": 28,
+        "decline": false,
+        "weekly_aov_rate": 0.0008613195828710563,
+        "weekly_order_rate": 0,
+        "first_week": null,
+        "forecast_recovered": null,
+        "full_recovery": null,
+        "13": {
+          "aov": 480.4230493034377,
+          "orders": 3538,
+          "weekly_cm": -81103.39071269339,
+          "total_cm": -1079365.9487082013
+        },
+        "26": {
+          "aov": 485.8303085822509,
+          "orders": 3538,
+          "weekly_cm": -76894.59638043639,
+          "total_cm": -2104299.197334429
+        },
+        "52": {
+          "aov": 496.82809154318954,
+          "orders": 3538,
+          "weekly_cm": -68334.36203496018,
+          "total_cm": -3988410.094319766
+        },
+        "mechanical_week": 242
+      },
+      {
+        "days": 28,
+        "decline": true,
+        "weekly_aov_rate": 0.0008613195828710563,
+        "weekly_order_rate": -0.013256707669969336,
+        "first_week": null,
+        "forecast_recovered": null,
+        "full_recovery": null,
+        "13": {
+          "aov": 480.4230493034377,
+          "orders": 2974.4878922085904,
+          "weekly_cm": -109214.7463705586,
+          "total_cm": -1279900.8313552337
+        },
+        "26": {
+          "aov": 485.8303085822509,
+          "orders": 2500.7287226951676,
+          "weekly_cm": -129873.8289492182,
+          "total_cm": -2847597.1232800493
+        },
+        "52": {
+          "aov": 496.82809154318954,
+          "orders": 1767.5647666796508,
+          "weekly_cm": -163043.95895699522,
+          "total_cm": -6693395.893087644
+        }
+      },
+      {
+        "days": 7,
+        "decline": false,
+        "weekly_aov_rate": 0.002530670946766067,
+        "weekly_order_rate": 0,
+        "first_week": null,
+        "forecast_recovered": null,
+        "full_recovery": null,
+        "13": {
+          "aov": 490.9448981449349,
+          "orders": 3538,
+          "weekly_cm": -72913.60444842567,
+          "total_cm": -1022424.3336294442
+        },
+        "26": {
+          "aov": 507.3438923139765,
+          "orders": 3538,
+          "weekly_cm": -60149.28334701044,
+          "total_cm": -1881402.5964644884
+        },
+        "52": {
+          "aov": 541.8035008874429,
+          "orders": 3538,
+          "weekly_cm": -33327.302417767176,
+          "total_cm": -3087000.2384918383
+        },
+        "mechanical_week": 83
+      },
+      {
+        "days": 7,
+        "decline": true,
+        "weekly_aov_rate": 0.002530670946766067,
+        "weekly_order_rate": -0.015470625674109284,
+        "first_week": null,
+        "forecast_recovered": null,
+        "full_recovery": null,
+        "13": {
+          "aov": 490.9448981449349,
+          "orders": 2888.8876058715177,
+          "weekly_cm": -106797.7843182511,
+          "total_cm": -1261833.2829444692
+        },
+        "26": {
+          "aov": 507.3438923139765,
+          "orders": 2358.8670433459783,
+          "weekly_cm": -125955.00616230018,
+          "total_cm": -2786762.3266290277
+        },
+        "52": {
+          "aov": 541.8035008874429,
+          "orders": 1572.7116246986425,
+          "weekly_cm": -157906.30904745602,
+          "total_cm": -6510175.291418854
+        }
+      },
+      {
+        "days": 5,
+        "decline": false,
+        "weekly_aov_rate": 0.004751549742104899,
+        "weekly_order_rate": 0,
+        "first_week": 44,
+        "forecast_recovered": null,
+        "full_recovery": null,
+        "13": {
+          "aov": 505.27285544571237,
+          "orders": 3538,
+          "weekly_cm": -61761.2956037925,
+          "total_cm": -945480.8447109581
+        },
+        "26": {
+          "aov": 537.3891193156775,
+          "orders": 3538,
+          "weekly_cm": -36763.280457966466,
+          "total_cm": -1575050.4480720183
+        },
+        "52": {
+          "aov": 607.8755447498326,
+          "orders": 3538,
+          "weekly_cm": 18100.53364296246,
+          "total_cm": -1804859.5221764236
+        },
+        "mechanical_week": 44
+      },
+      {
+        "days": 5,
+        "decline": true,
+        "weekly_aov_rate": 0.004751549742104899,
+        "weekly_order_rate": -0.015633992875770497,
+        "first_week": null,
+        "forecast_recovered": null,
+        "full_recovery": null,
+        "13": {
+          "aov": 505.27285544571237,
+          "orders": 2882.6620540655595,
+          "weekly_cm": -98036.17810053437,
+          "total_cm": -1197391.0297154705
+        },
+        "26": {
+          "aov": 537.3891193156775,
+          "orders": 2348.7112826312805,
+          "weekly_cm": -110996.9206309627,
+          "total_cm": -2562610.4354541968
+        },
+        "52": {
+          "aov": 607.8755447498326,
+          "orders": 1559.1986119727173,
+          "weekly_cm": -136098.61803950125,
+          "total_cm": -5791261.293633132
+        }
+      }
+    ]
+  },
+  "interval": [
+    -3.6116222377379597,
+    6.883898292872244
+  ],
+  "same": {
+    "count": 5865,
+    "before": 476.36991673770956,
+    "after": 476.14378824408993,
+    "up": 2927,
+    "delta": -0.2261284936196694
+  },
+  "day_pair": {
+    "count": 32747,
+    "before": 577.5195834977594,
+    "after": 574.7657010032285,
+    "up": 16277,
+    "delta": -2.753882494530828
+  },
+  "halves": [
+    {
+      "start": "2026-09-28",
+      "end": "2026-10-25",
+      "days": 28,
+      "orders": 15063,
+      "orders_daily": 537.9642857142857,
+      "buyers": 7496,
+      "gmv": 7144075.62,
+      "aov": 474.2797331208923,
+      "median": 430.16,
+      "band": "night",
+      "interval_days": 28,
+      "complete": true,
+      "orders_change_pct": null,
+      "aov_change_pct": null,
+      "gmv_change_pct": null
+    },
+    {
+      "start": "2026-10-26",
+      "end": "2026-11-22",
+      "days": 28,
+      "orders": 14280,
+      "orders_daily": 510.0,
+      "buyers": 7337,
+      "gmv": 6796078.64,
+      "aov": 475.9158711484594,
+      "median": 428.5,
+      "band": "night",
+      "interval_days": 28,
+      "complete": true,
+      "orders_change_pct": -5.198167695678146,
+      "aov_change_pct": 0.34497321165314343,
+      "gmv_change_pct": -4.87112677007191
+    }
+  ]
+}

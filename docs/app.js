@@ -68,21 +68,8 @@ function render(){
   });
 }
 function details(){
-  const e=data.effects,cs=data.checks;
-  const f=(x,n=3)=>x.toFixed(n);
-  const row=(label,x,n)=>[label,...[x.control,x.free,x.diff].map(v=>f(v,n)),f(x.low,n)+" to "+f(x.high,n),x.p<.001?"&lt;0.001":f(x.p)];
-  $("test").innerHTML=`<span class="kicker">RANDOMIZED FEE WAIVER  /  ALL CITIES  /  WEEKS 9–16</span>
-  <h1>More orders, lower contribution</h1><div class="tiles">${tile("Night orders per user","+"+pct(e.lift_pct.diff),"95% interval +10.09% to +19.83%","pos")}
-  ${tile("Conversion","+0.35 pp","95% interval −0.43 to +1.14 pp")}
-  ${tile("Contribution / user",money(e.variable_user.diff),"Before shared store costs","neg","hero")}</div>
-  <article><h2>Effect of free delivery</h2><p>${int(cs.control_n)} users paid ₹25 when ordering at night. ${int(cs.free_n)} were assigned free night delivery. Estimates include non-buyers in per-user outcomes.</p>
-  <div class="scroll">${tab(["Metric","Control","Free","Free − control","95% interval","p"],[
-  row("Night buyers (%)",e.conversion_pp,2),row("Orders / user",e.orders_user,4),row("Orders / buyer",e.orders_buyer,3),row("AOV (₹)",e.aov,2),
-  row("Before stores / user (₹)",e.variable_user,2),row("Allocated margin / order (₹)",e.allocated_order,2),
-  row("Day orders / user",e.day_orders,3),row("All hours before stores / user (₹)",e.all_hours_variable_user,2)])}</div>
-  <p class="note">Two-sided user-level tests. The conversion difference is in percentage points. Per-buyer and per-order comparisons can reflect who chose to order. Shared costs are allocated at the observed store-night rate.</p></article>
-  <article><h2>The advantage narrowed over time</h2><p>Extra orders per user per week fell from 0.0180 in weeks 9–12 to 0.0061 in weeks 13–16. The change was −0.0119 (95% interval −0.0159 to −0.0079).</p>
-  <div class="scroll">${tab(["Orders per user","Control","Free","Difference","95% interval","p"],Object.entries(data.weeks).map(([i,x])=>row("Week "+i,x,4)))}</div></article>`;
+  const cs=data.checks;
+  buildExperiments(data,trends,chatData);
   $("plan").innerHTML=`<span class="kicker">ALL CITIES  /  NIGHT ONLY  /  UNCHANGED SERVICE</span><h1>Four-week demand forecast</h1>
   <div class="tiles">${tile("Expected deliveries",int(cs.forecast_total),"23 Nov – 20 Dec 2026") + tile("Orders per week","3,538","Latest weekly volume")+tile("Break-even per week","5,289","At current unit economics")}</div>
   <article><h2>Planning baseline</h2><div class="scroll">${tab(["Week starting","Night orders","Observed low scenario","Observed high scenario"],data.forecast.map(x=>[x.start,int(x.orders),int(x.low_scenario),int(x.high_scenario)]))}</div>
@@ -137,7 +124,7 @@ function answer(raw){
   if(/break.even|breakeven/.test(q))return "Network break-even at the observed night mix requires about 47.2 orders per store per night versus 32.7 observed.";
   const match=q.match(/\b(?:week\s*|w)(\d+)\b/);
   if(match&&!weeks.includes(match[1]))return "Only weeks 1 through 16 were observed.";
-  if(/what if|tomorrow|yesterday|last month|\bwhy\b|weather|today|salary|address|phone|email/.test(q))return "I can look up observed totals and rates. I cannot infer causes, run hypothetical scenarios or retrieve personal information.";
+  if(/what if|tomorrow|yesterday|last month|\bwhy\b|weather|today|salary|address|phone|email/.test(q))return "I can look up results through 22 November 2026 and model fee changes. I cannot infer causes or retrieve personal information.";
   const matched=cities.filter(x=>q.includes(x.toLowerCase()));
   const comparison=/cities|which city|by city|each city|highest|lowest|worst|best|rank/.test(q);
   const place=matched[0]||(comparison||/all cities|network/.test(q)?"All":context.place||"All");
@@ -164,11 +151,93 @@ function answer(raw){
   if(comparison&&!byWeek)list.sort((a,b)=>(a[1][k]-b[1][k])*(/worst|lowest|negative|loss|lost|losing|least/.test(q)?1:-1));
   return metrics[k]+" · "+(compareArm?describe.split(" · ").slice(0,-1).join(" · "):describe)+"\n"+list.map(([x,r])=>x+"   "+fmt[k](r[k])).join("\n");
 }
+let assistant;
+function addText(parent,tag,text,cls=""){
+  const el=document.createElement(tag);
+  el.className=cls;el.textContent=text;parent.append(el);return el;
+}
 function ask(q){
-  for(const [i,t] of [q,answer(q)].entries()){
-    const p=document.createElement("div");p.className="bubble"+(i?"":" question");p.textContent=t;$("messages").append(p);
+  const messages=$("messages");
+  const response=assistant.answer(q);
+  let result=response;
+  if(response){context={};planner.clear()}
+  else{
+    const simulation=Scenario.isScenario(q)||planner.follow(q.toLowerCase());
+    const body=answer(q);
+    const guide=/^(Try |I can|Only weeks|No matching|Choose |Set rupee)/.test(body);
+    const forecast=/forecast|predict/i.test(q);
+    const cohort=/habit|daytime.*night users|night users.*day/i.test(q);
+    result={body,kind:guide?"Query help":simulation?"Simulation":forecast?"Forecast":"Observed",
+      path:guide?null:simulation?"docs/scenario.js":forecast?"results/forecast.csv":cohort?"results/day_cohorts.csv":"docs/metrics.json",
+      label:simulation?"Forecast model":forecast?"Forecast totals":cohort?"Cohorts":"Verified totals",
+      tips:simulation?["What if demand grows 2%?","What if nothing changes?"]:["Which city has the lowest night margin?","Night orders by week"]};
   }
-  $("messages").scrollTop=$("messages").scrollHeight;$("q").value="";
+  $("starters").hidden=true;
+  const turn=addText(messages,"div","","turn");
+  addText(turn,"div",q,"bubble question");
+  const head=addText(turn,"div","","answer-heading");
+  addText(head,"span",result.kind,"badge");
+  if(result.path){
+    const a=addText(head,"a",result.label+" ↗");
+    a.href="https://github.com/sdiganth102-tech/zippto-night-owl/blob/main/"+result.path;
+    a.target="_blank";a.rel="noopener";
+  }
+  addText(turn,"div",result.body,"bubble");
+  $("next").replaceChildren();
+  for(const tip of result.tips||[])addText($("next"),"button",tip).onclick=()=>ask(tip);
+  $("q").value="";
+  messages.scrollTop=turn.offsetTop;
+  if(innerWidth<741)$("chat").scrollIntoView({block:"start"});
+}
+function setupAssistant(){
+  assistant=createAssistant(data,chatData,trends);
+  $("owl-mark").append(document.querySelector(".brand svg").cloneNode(true));
+  const nights=find("All","post","night","both");
+  const panel=$("night-pulse");
+  addText(panel,"strong",(nights[8]<0?"−":"")+"₹"+(Math.abs(nights[8])/1e5).toFixed(2)+" lakh");
+  addText(panel,"div","Total contribution");
+  addText(panel,"div","Weekly orders · W9 to W16","weekly-label");
+  const chart=addText(panel,"div","","pulse-chart");
+  const values=weeks.slice(8).map(w=>find("All",w,"night","both")[0]);
+  chart.setAttribute("role","img");
+  chart.setAttribute("aria-label","Weekly night orders, "+values.join(", "));
+  values.forEach((v,i)=>{
+    const bar=addText(chart,"i","");
+    bar.style.height=v/Math.max(...values)*100+"%";
+    bar.title="Week "+(i+9)+" · "+int(v)+" orders";
+  });
+  const row=addText(panel,"div","","pulse-row");
+  addText(row,"span",int(nights[0])+" orders");
+  addText(row,"span",money(nights[3])+" / order");
+  const samples=[
+    ["01","Current performance","Are night orders making money?","What's the current status?"],
+    ["02","CSV quality","Did all six CSV files pass the checks?"],
+    ["03","Completed experiment","What did we learn from free delivery?","What experiments have we run?"],
+    ["04","Proposed tests","What should we test next?"],
+    ["05","Six-month outlook","What if nothing changes?"],
+    ["06","Cost simulation","What if shifts cost ₹2,000 and waivers fall 8%?"]
+  ];
+  for(const [number,title,question,prompt] of samples){
+    const b=addText(document.querySelector("#chat .samples"),"button","");
+    addText(b,"small",number+"   /   "+title);
+    addText(b,"span",question);
+    b.onclick=()=>ask(prompt||question);
+  }
+  const completed=chatData.studies.filter(s=>s.status==="Completed").length;
+  for(const [title,count,q] of [
+    ["CSV files",Object.keys(chatData.audit.files).length+" checked","CSV status"],
+    ["Experiments",completed+" complete","What experiments have we run?"],
+    ["Operating cases",Object.keys(chatData.cases).filter(k=>k.split("|").length===4).length+" modeled","Which simulations have we run?"]
+  ]){
+    const b=addText($("sources"),"button",title);
+    addText(b,"span",count);b.onclick=()=>ask(q);
+  }
+  document.querySelector("#chat [data-quick]").onclick=e=>ask(e.currentTarget.dataset.quick);
+  $("clear").onclick=()=>{
+    context={};planner.clear();assistant.reset();$("messages").replaceChildren();
+    $("next").replaceChildren();$("starters").hidden=false;$("q").value="";$("q").focus();
+  };
+  $("open-plan").onclick=()=>page("plan");
 }
 function start(payload){
   data=payload;cities=Object.keys(data.stores);
@@ -184,13 +253,10 @@ function start(payload){
   };
   $("reset").onclick=reset;
   $("ask").onsubmit=e=>{e.preventDefault();if($("q").value.trim())ask($("q").value.trim())};
-  $("clear").onclick=()=>{context={};planner.clear();$("messages").replaceChildren()};
-  $("open-plan").onclick=()=>page("plan");
-  for(const text of ["Which city has the lowest night margin?","Night orders by week","Mumbai night repeat rate","What was the lift?","Forecast night demand","Compare 8% and 10% weekly cuts"]){
-    const el=document.createElement("button");el.textContent=text;el.onclick=()=>{context={};ask(text)};document.querySelector(".samples").append(el);
-  }
+  setupAssistant();
   details();planner=createForecast(data);reset();
-  page(location.hash==="#forecast"||document.body.dataset.start==="forecast"?"plan":"explore");$("loading").hidden=true;
+  const target=document.body.dataset.start||location.hash.slice(1);
+  page(target==="forecast"?"plan":target==="chat"?"chat":target==="experiment"?"test":"explore");$("loading").hidden=true;
 }
 if(window.zipptoData)start(window.zipptoData);
 else fetch("metrics.json").then(r=>r.json()).then(start).catch(e=>{$("loading").textContent="Could not load the dashboard. Please refresh.";console.error(e)});

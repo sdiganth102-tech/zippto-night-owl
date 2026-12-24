@@ -156,7 +156,7 @@ section(690,"Reproduction and scope")
 text(715,"The repository contains the 12 answers with their SQL, a cleaning audit, experiment tables, the four-week forecast and the dashboard code. The following four-page appendix presents the cost build-up by period, city and hour band.",765)
 text(781,"All monetary amounts are INR. The analysis uses the supplied Zippto Night Owl v1.1 dataset and cost sheet. The experiment tests the fee waiver only.",805,9.7)
 c.showPage()
-decision_pages.memo(start,text,paths,ops)
+decision_pages.memo(start,text,paths,ops,json.loads((source/"basket_growth.json").read_text(encoding="utf8")))
 c.save()
 reader=PdfReader(buffer)
 assert len(reader.pages)==17

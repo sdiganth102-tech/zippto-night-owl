@@ -100,12 +100,23 @@ python run_agents.py --run runs/check1
 python night_owl.py
 python analysis.py runs/check1
 python -m unittest -v test_agents test_results test_outlook
+python night_trends.py runs/check1
 python report.py runs/check1
+python chat_data.py runs/check1
+python -m unittest test_basket
 ```
 
 These commands assume a fresh checkout. For another run use a new directory throughout. The PDF scripts use Segoe UI fonts under `C:/Windows/Fonts`. The other steps are independent of these fonts. The narratives describe this specific release. Review them before applying the scripts to another dataset.
 
 ### Dashboard
+
+The [Experiment tab](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html#experiment) separates observed trends, matched customers, the randomized fee waiver and simulations. Select daily, five-day, weekly or four-week periods. The day and all-hours charts align two 56-day windows by weekday. The last day of a five-day view is listed separately and excluded from period comparisons. Before launch there were no night deliveries.
+
+The [basket sensitivity](results/basket_growth.json) uses the 0.345% increase between the first and last four weeks of night AOV. The equivalent compounded weekly rate is about 0.086%. The 95% interval for the rupee difference uses a customer-clustered standard error for the two average baskets. It includes zero and does not capture common shocks. With 3,538 orders a week, the current fee mix and costs, AOV must reach ₹584.62. The [model](basket_model.py) starts at pooled AOV and adds ₹0.22 to contribution per ₹1 increase in basket value. The algebraic week 242 crossing lies well beyond the 52-week scenario horizon. It is unsuitable as a planning date.
+
+Open **Ask the data** or use the `#chat` fragment. Ask “What is the CSV status?”, “What experiments have we run?”, “Which tests are proposed?” or “What happens if nothing changes for six months?”. Follow a saved case with “What about 8% cuts?” and “And ₹2,000 shifts?”. The assistant uses rules and local data. Saved results reflect the last verified export, with no access to private order records or a live database.
+
+To include another experiment, add its name, status (Proposed, Running or Completed), keywords, public summary and source path to [the experiment register](results/experiments.json). Review the summary for aggregate-only details. Rebuild after the CSV checker, analysis and scenario scripts using `python chat_data.py runs/check1`. Run `node --test test_assistant.js test_scenarios.js` to check answers and follow-ups before deploying. New studies can be found by name or keywords. The detailed metric calculations are specific to the original fee trial.
 
 The Streamlit entry point uses the [stlite browser runtime](https://github.com/whitphx/stlite) on GitHub Pages. It renders a self-contained interactive component built from the same CSS, JavaScript and aggregates as the fast browser version. The first Streamlit load downloads the runtime. Use the fast version on slow networks.
 

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Night delivery fee waiver",
+    "status": "Completed",
+    "keywords": ["fee waiver", "free night delivery", "randomized trial"],
+    "summary": "28 Sep to 22 Nov 2026. Customers were randomly assigned to pay ₹25 or receive free night delivery. The comparison includes people who never ordered.",
+    "source": "results/effects.csv"
+  },
+  {
+    "name": "Waiver withdrawal",
+    "status": "Proposed",
+    "keywords": ["waiver withdrawal", "withdrawal test", "test removing free delivery"],
+    "summary": "Keep a randomized holdout on free delivery. Phase out 8% of remaining waivers weekly in the test group and compare all-hours contribution per assigned user after four weeks. Track order retention and repeat use.",
+    "source": "output/pdf/CFO_Memo.pdf"
+  },
+  {
+    "name": "Night staffing costs",
+    "status": "Proposed",
+    "keywords": ["staffing test", "roster trial", "night staffing"],
+    "summary": "Try ₹2,000 shifts in comparable stores while holding fees fixed. Verify savings against payroll and check whether delivery times, refunds and rider load deteriorate.",
+    "source": "output/pdf/CFO_Memo.pdf"
+  },
+  {
+    "name": "Reduced store coverage",
+    "status": "Proposed",
+    "keywords": ["coverage test", "coverage pilot", "store closures"],
+    "summary": "Compare similar service areas with and without paused night shifts. Start with two fewer shifts and verify 75% savings, 80% order transfers and service quality before considering four.",
+    "source": "output/pdf/Zippto_Night_Owl.pdf"
+  }
+]

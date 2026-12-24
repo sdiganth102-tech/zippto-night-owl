@@ -3,6 +3,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="forecast.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="experiments.css">
 <link rel="icon" href="data:,">
 </head>
 <body>
@@ -35,11 +37,32 @@
 <p>Week 9 began on 28 September. Earlier weeks show the groups to which customers were later assigned. No pre-launch night service was available. Reported changes across time do not establish causality.</p></details>
 </section>
 <section id="test" hidden></section><section id="plan" hidden></section>
-<section id="chat" hidden><span class="kicker">LOCAL QUERY ASSISTANT</span><h1>Ask the data</h1>
-<article><p>Ask about past performance or try a free-delivery scenario. Forecast questions update the <button class="link" id="open-plan">Forecast charts ↗</button>. Questions stay in your browser.</p>
-<div class="samples"></div><div id="messages" aria-live="polite"></div>
-<form id="ask"><input id="q" aria-label="Question" placeholder="Which city lost the most per night order?" required maxlength="240"><button>Ask ↗</button></form>
-<button class="subtle" id="clear">Clear conversation</button></article></section>
+<section id="chat" hidden>
+<div class="title"><div><span class="kicker">NIGHT OWL   /   ANALYSIS</span><h1>Ask the data</h1></div>
+<button class="subtle" id="clear" type="button">＋ New chat</button></div>
+<div class="conversation">
+ <article class="dialog">
+  <div id="starters">
+   <div class="welcome"><span id="owl-mark"></span><div><h2>What would you like to check?</h2>
+    <p>Explore recorded orders, review a test or compare possible outcomes.</p></div></div>
+   <div class="samples"></div>
+  </div>
+  <div id="messages" role="log" aria-live="polite" aria-label="Conversation"></div>
+  <div id="next"></div>
+  <form id="ask"><input id="q" aria-label="Question" placeholder="Ask a question…" required maxlength="320" autocomplete="off"><button aria-label="Send question">Ask ↗</button></form>
+  <div class="privacy">Questions stay in this browser. Answers use saved results and calculations.</div>
+ </article>
+ <aside>
+  <div class="snapshot"><span class="kicker">NIGHT DELIVERY</span><span class="range">28 Sep – 22 Nov 2026</span>
+   <div id="night-pulse"></div>
+   <button data-quick="What's the current status?">Explain these numbers ↗</button>
+  </div>
+  <article class="evidence"><h2>Explore the evidence</h2><div id="sources"></div>
+   <button id="open-plan">Open forecast charts <span>↗</span></button>
+  </article>
+ </aside>
+</div>
+</section>
 <footer>Zippto v1.1 · All dates in IST · Verified aggregates only
 <a href="https://github.com/sdiganth102-tech/zippto-night-owl" target="_blank" rel="noopener">Source &amp; methods ↗</a></footer>
-</main><script src="scenario.js"></script><script src="forecast.js"></script><script src="app.js"></script></body></html>
+</main><script src="scenario.js"></script><script src="forecast.js"></script><script src="chat-data.js"></script><script src="assistant.js"></script><script src="trends.js"></script><script src="experiments.js"></script><script src="app.js"></script></body></html>

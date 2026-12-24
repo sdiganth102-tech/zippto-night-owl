@@ -11,10 +11,10 @@ st.markdown("""<style>header[data-testid=stHeader]{display:none}
 .block-container{padding:0!important;max-width:none!important}iframe{border:none}
 body,.stApp{background-color:#f3f6f5}</style>""",unsafe_allow_html=True)
 html=source("index.html")
-for filename in ["style.css","forecast.css"]:
+for filename in ["style.css","forecast.css","chat.css","experiments.css"]:
     html=html.replace(f'<link rel="stylesheet" href="{filename}">',"<style>"+source(filename)+"</style>")
 html=html.replace("</head>","<script>window.zipptoData="+source("metrics.json")+";</script></head>")
-for filename in ["scenario.js","forecast.js","app.js"]:
+for filename in ["scenario.js","forecast.js","chat-data.js","assistant.js","trends.js","experiments.js","app.js"]:
     html=html.replace(f'<script src="{filename}"></script>',"<script>"+source(filename)+"</script>")
 components.html(html,height=1400,scrolling=True)
 

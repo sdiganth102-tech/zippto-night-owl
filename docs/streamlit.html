@@ -9,13 +9,13 @@
 <script type="module">
 import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@0.85.1/build/stlite.js";
 const files={};
-await Promise.all(["streamlit_app.py","index.html","app.js","style.css","scenario.js","forecast.js","forecast.css","metrics.json"].map(async file=>{
+await Promise.all(["streamlit_app.py","index.html","trends.js","experiments.js","app.js","style.css","scenario.js","forecast.js","forecast.css","metrics.json","chat-data.js","assistant.js","chat.css","experiments.css"].map(async file=>{
   const res=await fetch(file);if(!res.ok)throw new Error(file);
   files[file]=await res.text()
 }));
-if(location.hash==="#forecast"){
-  files["index.html"]=files["index.html"].replace("<body>",'<body data-start="forecast">');
-  document.querySelector("#notice a").href="./#forecast";
+if(["#forecast","#chat","#experiment"].includes(location.hash)){
+  files["index.html"]=files["index.html"].replace("<body>",'<body data-start="'+location.hash.slice(1)+'">');
+  document.querySelector("#notice a").href="./"+location.hash;
 }
 mount({entrypoint:"streamlit_app.py",files},document.getElementById("root"));
 </script></body></html>
