@@ -15,6 +15,9 @@ ARCHIVE = ROOT/"zippto_night_owl_v1.1.zip"
 @unittest.skipUnless(ARCHIVE.exists(), "Requires the original Zippto v1.1 dataset")
 class WeeklyReturns(unittest.TestCase):
     def test_weekly_counts(self):
+        with ZipFile(ARCHIVE) as z, z.open("experiment_assignment.csv") as source:
+            assignment = {r["customer_id"]: r["experiment_group"]
+                          for r in csv.DictReader(io.TextIOWrapper(source, encoding="utf8"))}
         deliveries = {}
         with ZipFile(ARCHIVE) as z, z.open("orders.csv") as source:
             for r in csv.DictReader(io.TextIOWrapper(source, encoding="utf8")):
@@ -57,6 +60,28 @@ class WeeklyReturns(unittest.TestCase):
                 self.assertEqual(r["night_buyers"], len({u for u,d,n in rows if n}))
                 self.assertAlmostEqual(r["per_customer"], len(rows)/data["customers"])
                 self.assertAlmostEqual(r["ordering_days_per_customer"], len({(u,d) for u,d,n in rows})/data["customers"])
+        for arm, study in public["arms"].items():
+            members = {u for u in assignment if assignment[u] == arm}
+            self.assertEqual(study["assigned"]["customers"], len(members))
+            self.assertEqual(study["calendar"]["customers"], len(members.intersection(first)))
+            self.assertEqual(study["event"]["customers"],
+                             sum(first[u] <= date(2026,10,25) for u in members.intersection(first)))
+            for key, groups in [("calendar", calendar), ("event", event)]:
+                for row in study[key]["rows"]:
+                    subset = [(u,n) for u,d,n in groups[row["week"]] if u in members]
+                    self.assertEqual(row["orders"], len(subset))
+                    self.assertEqual(row["night_buyers"], len({u for u,n in subset if n}))
+            returns = [{u for u,d,n in event[w] if n and u in members} for w in range(1,5)]
+            self.assertEqual(study["event"]["after"]["any_night"], len(set.union(*returns)))
+            self.assertEqual(study["event"]["after"]["every_night_week"], len(set.intersection(*returns)))
+            weeks = defaultdict(set)
+            for week, orders in calendar.items():
+                for u,d,n in orders:
+                    if n and u in members:
+                        weeks[u].add(week)
+            estimate = public["effects"]["multiple_weeks"]
+            self.assertAlmostEqual(estimate["free" if arm=="free_delivery" else "control"],
+                                   100*sum(len(w)>=2 for w in weeks.values())/len(members))
         nights = [{u for u,d,n in event[w] if n} for w in range(1,5)]
         after = public["event"]["after"]
         self.assertEqual(after["any_night"], len(set.union(*nights)))

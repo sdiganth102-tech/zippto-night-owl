@@ -34,3 +34,58 @@
  .habit-outcomes small {display:block;min-height:38px}
  #f-history .title {flex-wrap:wrap}
 }
+
+.fee-study {--free:#087567;--paid:#a24e14}
+.fee-study h2 {font-size:clamp(19px,2vw,24px);margin-top:5px}
+.fee-study p {font-size:14px}
+.fee-study .note {font-size:13px}
+.fee-study .summary {margin-bottom:0;line-height:1.55}
+.fee-0 {--series:var(--free)}
+.fee-1 {--series:var(--paid)}
+.fee-cards {display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+.fee-cards>div,.fee-verdict {padding:17px 20px;border-radius:10px;background:#eaf6f3}
+.fee-cards .fee-1 {background:#fff2e5}
+.fee-cards b,.fee-bar span:first-child {color:var(--series);font-size:14px}
+.fee-cards strong {margin:5px 0}
+.fee-cards em {display:inline-block;font-size:14px;letter-spacing:0;font-style:normal;color:var(--series);margin-left:6px}
+.fee-legend {display:flex;gap:22px;align-items:center;font-size:13px;font-weight:600;margin:14px 0}
+.fee-legend span:before {display:inline-block;content:"";width:10px;height:10px;background:var(--free);border-radius:50%;margin-right:6px}
+.fee-legend span+span:before {background:var(--paid);border-radius:1px}
+.fee-study .habit-grid>div {min-width:0}
+.fee-plot {display:block;width:100%;margin:12px 0 2px;overflow:visible}
+.fee-plot text {font:11.5px "Segoe UI",sans-serif;fill:#4b6170}
+.fee-plot path {stroke:#dbe4e6}
+.fee-line polyline {fill:none;stroke:var(--series);stroke-width:2.8;stroke-linejoin:round}
+.fee-line.fee-1 polyline {stroke-dasharray:6 4}
+.fee-line circle,.fee-line rect {fill:var(--series);stroke:white;stroke-width:1.2}
+.fee-study table {margin-top:8px}
+.fee-study th,.fee-study td {padding:8px}
+.fee-study td:nth-child(2) {color:var(--free);font-weight:600}
+.fee-study td:nth-child(3) {color:var(--paid);font-weight:600}
+.habit-grid.fee-pairs {gap:16px;margin:20px 0}
+.fee-pair {padding:16px;border:1px solid var(--line);border-radius:10px}
+.fee-bar {display:grid;grid-template-columns:64px 1fr 60px 92px;gap:8px;margin-top:12px;font-size:13px;text-align:right;align-items:center}
+.fee-bar span:first-child {text-align:left;font-weight:600}
+.fee-bar>div {background:#edf1f2;border-radius:4px}
+.fee-bar i {display:block;border-radius:4px;height:12px;background:var(--series)}
+.fee-follow {padding-top:16px;align-items:center}
+.fee-verdict strong {font-size:clamp(19px,2vw,25px);margin:4px 0;white-space:normal}
+.fee-verdict p:last-child {margin-bottom:0}
+#f-history .title {flex-wrap:wrap}
+@media(max-width:900px){
+ .fee-study .habit-grid {gap:18px}
+ .fee-plot {max-width:600px;margin-inline:auto}
+ .fee-cards {grid-template-columns:1fr}
+ .fee-legend {margin:10px 0}
+}
+@media(max-width:540px){
+ .fee-study .fee-cards>div,.fee-verdict,.fee-pair {padding:12px}
+ .fee-bar {grid-template-columns:52px 1fr 50px 76px;font-size:11px;gap:4px}
+ .fee-bar span:first-child {font-size:11px}
+ .fee-study th,.fee-study td {padding:8px 4px;font-size:11px}
+ .fee-study table {white-space:normal}
+ .fee-study .scroll table {white-space:nowrap}
+ .fee-plot text {font-size:13px}
+ .fee-study .fee-cards strong {font-size:19px}
+ .fee-study .fee-verdict strong {white-space:normal}
+}

@@ -4,6 +4,7 @@ import json
 import sys
 
 import pandas as pd
+from scipy import stats
 
 ROOT = Path(__file__).resolve().parent
 LAUNCH = pd.Timestamp("2026-09-28")
@@ -74,19 +75,94 @@ def study(o):
     return dict(calendar=calendar, event=event)
 
 
+def randomized_results(orders, assignment):
+    """Estimate free minus paid using one observation per assigned customer."""
+    def counts(frame):
+        return frame.groupby("customer_id").size().reindex(assignment.index, fill_value=0)
+
+    post = orders[orders.period > 8]
+    nights = post[post.night]
+    totals = counts(nights)
+    weeks = counts(nights.drop_duplicates(["customer_id", "period"]))
+    first = nights.groupby("customer_id").date.transform("min")
+    offset = (nights.date-first).dt.days
+    early = nights[first.le(END-pd.Timedelta(days=28)) & offset.between(1,28)].copy()
+    early["relative_week"] = (offset.loc[early.index]-1)//7
+    returns = counts(early.drop_duplicates(["customer_id","relative_week"]))
+    measures = {
+        "any_night": totals.ge(1)*100,
+        "repeat_night": totals.ge(2)*100,
+        "multiple_weeks": weeks.ge(2)*100,
+        "early_return": returns.ge(1)*100,
+        "early_every_week": returns.eq(4)*100,
+        "night_orders": totals,
+        "beyond_first": (totals-1).clip(lower=0),
+        "day_orders": counts(post[~post.night]),
+        "all_orders": counts(post),
+        "change_in_orders": counts(post)-counts(orders[orders.period <= 8])
+    }
+    effects = {}
+    for name, metric in measures.items():
+        free, paid = [metric[assignment.eq(group)] for group in ("free_delivery","control")]
+        test = stats.ttest_ind(free, paid, equal_var=False)
+        lo, hi = test.confidence_interval()
+        effects[name] = dict(free=free.mean(), control=paid.mean(), difference=free.mean()-paid.mean(),
+                             ci95_low=lo, ci95_high=hi, p=test.pvalue)
+    return effects
+
+
+def compare_groups(orders, assignment, result):
+    assert assignment.index.is_unique and len(assignment) == 42000
+    assert orders.customer_id.map(assignment).eq(orders.experiment_group).all()
+    orders = orders.copy()
+    orders["date"] = pd.to_datetime(orders.created_at_ist.str[:10])
+    orders["period"] = (orders.date-START).dt.days//7 + 1
+    orders["night"] = orders.hour_band.eq("night")
+    night = orders[orders.night]
+    prices = {"free_delivery": 0, "control": 25}
+    assert night.delivery_fee.eq(night.experiment_group.map(prices)).all()
+    arms = {}
+    rows = []
+    for name in prices:
+        group = orders[orders.experiment_group.eq(name)]
+        arm = study(group)
+        ids = assignment.index[assignment.eq(name)]
+        arm["assigned"] = describe(group, ids, list(range(1,17)))
+        for key, cohort in arm.items():
+            for row in cohort["rows"]:
+                if key == "assigned":
+                    monday = arm["calendar"]["rows"][row["week"]-1]
+                    row.update(start=monday["start"], end=monday["end"])
+                rows.append(dict(arm=name, window=key, **row,
+                                 night_active_pct=100*row["night_buyers"]/row["customers"]))
+        arms[name] = arm
+    for key in ("calendar", "event"):
+        for i, combined in enumerate(result[key]["rows"]):
+            for col in ("customers", "active", "orders", "day", "night", "night_buyers"):
+                assert sum(a[key]["rows"][i][col] for a in arms.values()) == combined[col]
+    result["arms"] = arms
+    result["effects"] = randomized_results(orders, assignment)
+    pd.DataFrame(rows).to_csv(ROOT/"results/habit_by_fee.csv", index=False, float_format="%.6f")
+    pd.DataFrame.from_dict(result["effects"], orient="index").to_csv(
+        ROOT/"results/habit_effects.csv", index_label="measure")
+
+
 def main(run):
     assert json.loads((run/"validation.json").read_text())["status"] == "PASS"
     orders = pd.read_csv(run/"cleaned/orders.csv", usecols=[
-        "customer_id", "order_id", "created_at_ist", "hour_band", "status", "is_test"])
+        "customer_id", "order_id", "created_at_ist", "hour_band", "status", "is_test",
+        "delivery_fee", "experiment_group"])
     assert orders.order_id.is_unique and orders.status.eq("DELIVERED").all() and not orders.is_test.any()
     result = study(orders)
     rows = [dict(window=key, **row) for key, group in result.items() for row in group["rows"]]
     pd.DataFrame(rows).to_csv(ROOT/"results/habit_weekly.csv", index=False, float_format="%.6f")
+    assignments = pd.read_csv(run/"cleaned/experiment_assignment.csv").set_index("customer_id")
+    assert assignments.assigned_at.eq(str(LAUNCH.date())).all()
+    compare_groups(orders, assignments.experiment_group, result)
     payload = json.dumps(result, separators=(",", ":"), allow_nan=False)
     (ROOT/"docs/habit-data.js").write_text("const habitData="+payload+";\n", encoding="utf8")
-    for key, group in result.items():
-        print(key, group["customers"], group["before"], group["after"])
-        print([(r["week"], r["orders"], round(r["per_customer"],3), round(r["active_pct"],1)) for r in group["rows"]])
+    for arm, group in result["arms"].items():
+        print(arm, group["assigned"]["customers"], group["calendar"]["customers"], group["event"]["customers"])
 
 
 if __name__ == "__main__":
