@@ -1,4 +1,4 @@
-/* Only anonymized weekly counts from habit.py reach the browser. */
+/* The dashboard uses aggregate order and customer data only. */
 const habitStudy = (() => {
   const {calendar:c, event:e} = habitData;
   const rate=(x,n=e.customers)=>pct(100*x/n);
@@ -135,7 +135,136 @@ const habitStudy = (() => {
     </article>`;
   }
 
+  // Both periods use the complete randomized groups, including people with zero orders.
+  function comparison(metrics){
+    return ["free_delivery","control"].map((arm,i)=>{
+      const customers=i?metrics.checks.control_n:metrics.checks.free_n;
+      function period(time){
+        const row=band=>metrics.cube[["All",time,band,arm].join("|")];
+        const [orders,gmv,,,,,,contribution]=row("all");
+        const [night=0,nightGMV=0,,,,,,nightContribution=0]=row("night")||[];
+        return {
+          orders, frequency:orders/customers/8, aov:gmv/orders, weekly:gmv/customers/8,
+          day:(orders-night)/customers/8, nightFrequency:night/customers/8,
+          contribution:contribution/customers, night, nightAov:night?nightGMV/night:null,
+          nightContribution:nightContribution/customers
+        };
+      }
+      return {label:names[i],customers,before:period("pre"),after:period("post")};
+    });
+  }
+
+  const metricsList=()=>[
+    ["orders","Total orders",int],
+    ["frequency","Orders per customer each week",freq],
+    ["aov","Average order value (AOV)",money],
+    ["weekly","Weekly basket spend per customer",money],
+    ["day","Day orders per customer each week",freq],
+    ["nightFrequency","Night orders per customer each week",freq],
+    ["contribution","8-week contribution per customer",money]
+  ];
+  function change(group,key){
+    const diff=100*(group.after[key]/group.before[key]-1);
+    return (diff>0?"+":"")+pct(diff);
+  }
+
+  function comparisonCard(groups,key,title,unit,format,explanation){
+    const maximum=Math.max(...groups.flatMap(g=>[g.before[key],g.after[key]]));
+    return `<article class="quick-card" data-metric="${key}">
+      <h3>${title}</h3><p class="quick-unit">${unit}</p>
+      ${groups.map((g,i)=>`<div class="quick-group series-${i}">
+        <div class="quick-name"><b>${g.label}</b><span>${change(g,key)}</span></div>
+        ${["before","after"].map((period,j)=>{
+          const v=g[period][key];
+          return `<div class="quick-row ${period}">
+            <span>${j?"After":"Before"}</span>
+            <div aria-hidden="true"><i style="width:${100*v/maximum}%"></i></div>
+            <b>${format(v)}</b></div>`;
+        }).join("")}
+      </div>`).join("")}
+      <p class="quick-explain">${explanation}</p></article>`;
+  }
+
+  function exactFigures(groups){
+    const [a,b]=groups;
+    const rows=metricsList().map(([key,label,fmt])=>[label,...groups.flatMap(g=>[fmt(g.before[key]),fmt(g.after[key])]),
+      ...groups.map(g=>g.before[key]?change(g,key):"—")]);
+    return `<details class="exp-extra"><summary>See all four sets of numbers and how we calculated them</summary>
+      <p>Each period covers eight weeks. Before launch, neither group had night delivery. The labels show the offer each customer received from 28 September.</p>
+      <div class="scroll" tabindex="0" aria-label="Before and after results">
+      ${tab(["All hours","Free before","Free after","Paid before","Paid after","Free change","Paid change"],rows)}</div>
+      <p><b>Free delivery</b> · ${int(a.customers)} assigned customers &nbsp; <b>₹25 delivery</b> · ${int(b.customers)} assigned customers. Everyone counts, even if they placed zero orders.</p>
+      <p>Weekly frequency divides delivered orders by assigned customers and eight weeks. Average order value divides total basket value (GMV) by delivered orders. Weekly basket spend uses GMV per assigned customer per week. Basket values exclude delivery fees and use prices before discounts and refunds.</p>
+      <p>Contribution is 22% of basket value after discounts, plus delivery fees, less rider and packaging costs. It excludes shared night store costs and overhead. Each percentage compares a group with its own starting value, using unrounded numbers.</p>
+    </details>`;
+  }
+
+  function deliveryExperiment(metrics){
+    const groups=comparison(metrics),[a,b]=groups;
+    const extra=Math.round((a.after.frequency-b.after.frequency)*800);
+    const gap=b.after.contribution-a.after.contribution;
+    const nightLift=100*(b.after.nightContribution/a.after.nightContribution-1);
+    return `<div class="quick-report">
+      <div class="quick-verdict">
+        <div><small>THE RESULT &nbsp; / &nbsp; ALL ORDERS</small>
+        <h2>Free delivery brought more orders. The ₹25 fee left Zippto with more money.</h2>
+        <p>For every 100 customers, the free group placed about <b>${extra} more orders</b> over eight weeks. Those extra orders didn’t cover the fees Zippto gave up.</p></div>
+        <div class="quick-highlight"><small>PAID GROUP ADVANTAGE</small><strong>+${money(gap)}</strong>
+        <span>per customer over eight weeks, before shared store costs</span></div>
+      </div>
+      <p class="quick-setup">Zippto randomly split customers into two groups. For night orders, ${int(a.customers)} qualified for free delivery and ${int(b.customers)} faced a ₹25 fee. We counted everyone, even people who ordered nothing.</p>
+      <div class="quick-dates"><b>All orders · day and night</b><span>Before &nbsp; 3 Aug – 27 Sep</span><span>After &nbsp; 28 Sep – 22 Nov 2026</span></div>
+      <div class="quick-grid">
+        ${comparisonCard(groups,"frequency","Did people order more often?","Orders per 100 customers each week",v=>(100*v).toFixed(1),
+          "Yes, in both groups. With free delivery, 100 customers placed about 10 more orders a week than before. With the fee, they placed about 8 more.")}
+        ${comparisonCard(groups,"aov","Did people buy bigger baskets?","Average value of one order",money,
+          "No. Both groups spent less per order after launch. The final averages were less than ₹1 apart.")}
+        ${comparisonCard(groups,"weekly","Did people spend more each week?","Basket value per customer each week",money,
+          "Yes. More frequent orders made up for smaller baskets. The free group spent more each week.")}
+        ${comparisonCard(groups,"contribution","Which group earned Zippto more?","Contribution per customer over eight weeks",money,
+          "The paid group. This is what remained after discounts, rider costs and packaging, before shared store costs.")}
+      </div>
+      <article class="quick-night">
+        <div><small>NIGHT ORDERS ONLY &nbsp; / &nbsp; MIDNIGHT TO 4 AM IST</small>
+          <h3>Why did the fee matter?</h3>
+          <p>Night baskets were worth about the same. The paid group generated <b>${pct(nightLift)} more night contribution per customer</b> over eight weeks.</p>
+        </div>
+        <div>${tab(["After launch","Free","Paid ₹25"],[
+          ["Night orders",...groups.map(g=>int(g.after.night))],
+          ["Average basket",...groups.map(g=>money(g.after.nightAov))],
+          ["Contribution per customer",...groups.map(g=>money(g.after.nightContribution))]
+        ])}</div>
+      </article>
+      <p class="summary"><b>Decision</b> &nbsp; Keep the ₹25 fee if the goal is higher contribution. Free delivery increased order volume during the trial. We don’t know whether people would keep ordering as often once the offer ends.</p>
+      ${exactFigures(groups)}
+      <details class="exp-extra exp-returns"><summary>Explore repeat orders after the first night purchase</summary>
+        <p>The buyer charts below follow only people who tried night delivery. Their averages differ from the full-group results above. The randomized results in 01C include everyone.</p>
+        ${returnStudy()}
+      </details>
+    </div>`;
+  }
+
+  // A new experiment needs a label, a question and its own report renderer.
+  const experiments=[
+    {label:"Experiment 1",question:"Was free night delivery worth it?",report:deliveryExperiment}
+  ];
   function render(){
+    const root=$("test");
+    root.innerHTML=`<div class="exp-menu"><span class="kicker">EXPERIMENTS</span>
+      ${experiments.map((x,i)=>`<button type="button" data-experiment="${i}" aria-controls="experiment-report">${x.label}</button>`).join("")}
+      <span class="exp-time">2 min read</span></div><div id="experiment-report"></div>`;
+    const buttons=root.querySelectorAll("[data-experiment]");
+    function select(index,scroll){
+      const study=experiments[index];
+      buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
+      $("experiment-report").innerHTML=`<h1>${study.question}</h1>${study.report(data)}`;
+      if(scroll)root.scrollIntoView({block:"start"});
+    }
+    buttons.forEach((b,i)=>b.onclick=()=>select(i,true));
+    select(0,false);
+  }
+
+  function returnStudy(){
     const {existing:k}=c, after=e.after;
     const cards=[
       ["Returned at any hour",after.any_order],
@@ -143,9 +272,9 @@ const habitStudy = (() => {
       ["Night orders in 2+ weeks",after.two_night_weeks],
       ["Night orders in all 4 weeks",after.every_night_week]
     ];
-    $("test").innerHTML=`<div class="habit">
+    return `<div class="habit">
       <span class="kicker">EXPERIMENT 01 &nbsp; / &nbsp; CUSTOMER FREQUENCY &nbsp; / &nbsp; ALL FOUR CITIES</span>
-      <h1>${question}</h1>
+      <h2>${question}</h2>
       <p>Most came back at night within 28 days. Only ${rate(after.every_night_week)} ordered at night in all four weeks that followed.</p>
       ${feeStudy()}
       <article>
@@ -191,6 +320,12 @@ const habitStudy = (() => {
   }
 
   function answer(q){
+    if(/experiment ?0?1\b|was free (?:night )?delivery worth/.test(q)&&!/first night|weekly returns/.test(q)){
+      const [a,b]=comparison(data);
+      return {kind:"Observed",window:"calendar",label:"Order and cost totals",path:"docs/metrics.json",
+        body:`Weekly orders per assigned customer rose from ${freq(a.before.frequency)} to ${freq(a.after.frequency)} in the free group and from ${freq(b.before.frequency)} to ${freq(b.after.frequency)} in the paid group. Average baskets fell in both groups. The paid group contributed ${money(b.after.contribution-a.after.contribution)} more per customer over eight weeks before shared store costs.`,
+        tips:["Compare free vs paid after first night order"]};
+    }
     if(/free|paid|control|waiver/.test(q)&&/first night|hooked|weekly returns|experiment ?0?1\b|before and after launch|night habit/.test(q)){
       const event=/first night|hooked|returns|habit/.test(q);
       const body=event
