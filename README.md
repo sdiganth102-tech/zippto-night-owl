@@ -6,7 +6,7 @@
 
 ## [Explore the fee-waiver scenarios](https://sdiganth102-tech.github.io/zippto-night-owl/#forecast)
 
-Select **Run scenarios** in Forecast. The six plans load the original all-city assumptions for unchanged service, weekly waiver reductions, continued AOV growth, cheaper shifts, a staged store pilot or combined savings. Type “Run all plans” for a comparison of 13, 26 and 52 weeks. “Try ₹2,000 shifts and 1% demand growth” updates the active scenario. “Show daily orders” opens the observed history. These are local simulations and queries. They never initiate customer trials.
+Select **Run scenarios** in Forecast. The six plans load the original all-city assumptions for unchanged service, weekly waiver reductions, continued AOV growth, cheaper shifts, a staged store pilot or combined savings. Type “Run all plans” for a comparison of 13, 26 and 52 weeks. “Try ₹2,000 shifts and 1% demand growth” updates the active scenario. “Show weekly returns” opens the customer frequency study. These are local simulations and queries. They never initiate customer trials.
 
 The staged plan uses the four stores identified in the report. It charges 25% of paused shift costs and moves 80% of affected orders at ₹5 each. The combined plan cuts remaining waivers by 8% per week, assumes ₹2,000 shifts, a ₹55 rider cost and ₹6 packaging, and grows demand by 1% per week. The observed basket scenario holds orders flat and uses the compounded rate between equal four-week halves.
 
@@ -105,6 +105,7 @@ python night_owl.py
 python analysis.py runs/check1
 python -m unittest -v test_agents test_results test_outlook
 python night_trends.py runs/check1
+python habit.py runs/check1
 python report.py runs/check1
 python chat_data.py runs/check1
 python -m unittest test_basket
@@ -114,7 +115,9 @@ These commands assume a fresh checkout. For another run use a new directory thro
 
 ### Dashboard
 
-The [Experiment tab](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html#experiment) separates observed trends, matched customers, the randomized fee waiver and simulations. It shows all seven findings in a single read-only view. Go to [Forecast](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html#forecast) and select **Explore study data** to switch between daily, five-day, weekly or four-week periods. The day and all-hours charts align two 56-day windows by weekday. The last day of a five-day view is listed separately and excluded from period comparisons. Before launch there were no night deliveries.
+The [Experiment tab](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html#experiment) now shows one observational study. [Weekly customer frequency](results/habit_weekly.csv) includes all 8,968 night buyers in each calendar week, even when inactive. Among 7,775 who also ordered before launch, weekly orders rose from 0.498 to 0.881. Average daytime orders for that subgroup fell from 0.498 to 0.473.
+
+[The analysis](habit.py) also follows the 7,496 customers whose first night order fell between 28 September and 25 October 2026. It excludes that whole IST date and compares days −28 to −1 with days +1 to +28. In the next four weeks 5,910 ordered at night again and 93 did so in every week. Selecting customers by night use can inflate the apparent change. These comparisons cannot establish whether the service created a habit. The randomized fee test is documented separately in the report. In [Forecast](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html#forecast), choose **Weekly returns** to inspect both sets of weekly counts.
 
 The [basket sensitivity](results/basket_growth.json) uses the 0.345% increase between the first and last four weeks of night AOV. The equivalent compounded weekly rate is about 0.086%. The 95% interval for the rupee difference uses a customer-clustered standard error for the two average baskets. It includes zero and does not capture common shocks. With 3,538 orders a week, the current fee mix and costs, AOV must reach ₹584.62. The [model](basket_model.py) starts at pooled AOV and adds ₹0.22 to contribution per ₹1 increase in basket value. The algebraic week 242 crossing lies well beyond the 52-week scenario horizon. It is unsuitable as a planning date.
 

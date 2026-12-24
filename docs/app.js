@@ -69,7 +69,7 @@ function render(){
 }
 function details(){
   const cs=data.checks;
-  renderFindings(data,trends,chatData);
+  habitStudy.render();
   $("plan").innerHTML=`<span class="kicker">ALL CITIES  /  NIGHT ONLY  /  UNCHANGED SERVICE</span><h1>Four-week demand forecast</h1>
   <div class="tiles">${tile("Expected deliveries",int(cs.forecast_total),"23 Nov – 20 Dec 2026") + tile("Orders per week","3,538","Latest weekly volume")+tile("Break-even per week","5,289","At current unit economics")}</div>
   <article><h2>Planning baseline</h2><div class="scroll">${tab(["Week starting","Night orders","Observed low scenario","Observed high scenario"],data.forecast.map(x=>[x.start,int(x.orders),int(x.low_scenario),int(x.high_scenario)]))}</div>
@@ -120,7 +120,7 @@ function answer(raw){
   planner.clear();
   if(/forecast|predict/.test(q))return "Across all cities, the baseline is 3,538 night orders per week, or 14,152 over 23 November to 20 December. See Forecast for the backtest.";
   if(/conversion|lift|experiment|waiver/.test(q))return "Across all assigned users in weeks 9–16, free delivery raised night orders per user by 14.85% (95% interval 10.09% to 19.83%). Conversion rose 0.35 percentage points (p = 0.377). Night contribution before shared costs fell ₹12.48 per user.";
-  if(/habit|daytime.*night users|night users.*day/.test(q))return "Over weeks 9–16, night buyers placed 3.439 daytime orders each versus 3.437 for everyone else. The difference was inconclusive. Customers selected themselves into night ordering.";
+  if(/daytime.*night users|night users.*day/.test(q))return "Over weeks 9–16, night buyers placed 3.439 daytime orders each versus 3.437 for everyone else. The difference was inconclusive. Customers selected themselves into night ordering.";
   if(/break.even|breakeven/.test(q))return "Network break-even at the observed night mix requires about 47.2 orders per store per night versus 32.7 observed.";
   const match=q.match(/\b(?:week\s*|w)(\d+)\b/);
   if(match&&!weeks.includes(match[1]))return "Only weeks 1 through 16 were observed.";
@@ -159,7 +159,7 @@ function addText(parent,tag,text,cls=""){
 function ask(q){
   const messages=$("messages");
   const run=/^(?:please )?(?:run|simulate|try|model)\b/i.test(q);
-  const response=run?null:assistant.answer(q);
+  const response=habitStudy.answer(q.toLowerCase()) || (run?null:assistant.answer(q));
   let result=response;
   if(response){context={};planner.clear()}
   else{
@@ -213,7 +213,7 @@ function setupAssistant(){
   const samples=[
     ["01","Current performance","Are night orders making money?","What's the current status?"],
     ["02","CSV quality","Did all six CSV files pass the checks?"],
-    ["03","Completed experiment","What did we learn from free delivery?","What experiments have we run?"],
+    ["03","Weekly returns","Did customers keep ordering after their first night order?"],
     ["04","Proposed tests","What should we test next?"],
     ["05","Six-month outlook","What if nothing changes?"],
     ["06","Cost simulation","What if shifts cost ₹2,000 and waivers fall 8%?"]

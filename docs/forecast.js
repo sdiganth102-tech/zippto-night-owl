@@ -43,7 +43,7 @@ function createForecast(data) {
   $("plan").innerHTML=`
   <div class="title ftitle"><div><span class="kicker">NIGHT SERVICE  /  SCENARIOS FROM 23 NOV 2026</span>
     <h1>Run a forecast</h1></div>
-    <div class="choices" id="f-view"><button id="f-run-mode">Run scenarios</button><button id="f-history-mode">Explore study data</button></div>
+    <div class="choices" id="f-view"><button id="f-run-mode">Run scenarios</button><button id="f-history-mode">Weekly returns</button></div>
   </div>
   <article id="scenario-chat">
     <div class="title"><h2>Ask the bot to run a test</h2><div class="fopts"><button class="link" id="grid-jump">Compare cuts ↓</button><button class="link" id="f-clear">Clear chat</button></div></div>
@@ -110,7 +110,7 @@ function createForecast(data) {
   </details>
   <details id="base-forecast"><summary>Original four-week demand forecast and backtest · all cities</summary>${legacy}</details></div>`;
 
-  const explore=buildExperiments(data,trends,chatData);
+  habitStudy.explore();
   function view(history){
     $("f-history").hidden=!history;
     $("f-simulator").hidden=history;
@@ -334,17 +334,12 @@ function createForecast(data) {
       return "All cities · projected contribution over 26 weeks. Choose a plan below to load the chart.\n"+
         plans.map(({label,x})=>label+" · "+whole(x.weeks[25].total)).join("\n");
     }
-    const archive=!/%|₹|what if/.test(q)&&[
-      [/(?:daily|5.day|five.day|weekly).*(?:orders|aov|basket|trend|deliver)|order trends|historical|orders by week|day by day|week by week/,0],
-      [/before.*after|launch comparison/,1],[/same buyers|returning customers/,2],
-      [/a\/b|randomi[sz]|fee (?:waiver )?(?:trial|experiment)|conversion/,3],[/novelty|wear off/,4],
-      [/basket sensitivity|aov sensitivity/,5],[/proposed tests|cost tests|proposed experiments/,6]
-    ].find(([re])=>re.test(q));
-    if(archive){
-      const idx=archive[1],band=/all hours/.test(q)?"all":/daytime|day orders/.test(q)?"day":"night";
-      view(true);lastChat=false;
-      const result=explore(idx,band,/daily|day by day/.test(q)?1:/weekly|by week/.test(q)?7:5);
-      return idx===0?"Showing observed "+band+" orders and AOV. Use the period selector or drag the date slider below.":"Study data · "+result;
+    const habit=habitStudy.answer(q);
+    if(habit){
+      view(true);
+      habitStudy.explore(habit.window);
+      lastChat=false;
+      return habit.body;
     }
     if(/^(?:run|try|simulate|start|show|model)?\s*(?:the )?(?:baseline|no changes?|unchanged|what if nothing changes|do nothing|status quo)[?.! ]*$/.test(q))return runPreset("baseline");
     if(!/%|₹|\d+ stores|bengaluru|hyderabad|gurugram|mumbai/.test(q)){
@@ -415,7 +410,7 @@ function createForecast(data) {
   document.querySelectorAll("[data-preset]").forEach(btn=>btn.onclick=()=>runPreset(btn.dataset.preset));
   $("f-clear").onclick=()=>{$("f-messages").replaceChildren();lastChat=false;more=[];renderPlan()};
   $("f-ask").onsubmit=e=>{e.preventDefault();const q=$("f-question").value.trim();if(q)send(q)};
-  for(const q of ["Run all plans","Compare 8% and 10% weekly cuts","Try ₹2,000 shifts and 1% growth","Run the AOV growth test","Show daily orders"]){
+  for(const q of ["Run all plans","Compare 8% and 10% weekly cuts","Try ₹2,000 shifts and 1% growth","Run the AOV growth test","Show weekly returns"]){
     const b=document.createElement("button");b.textContent=q;b.onclick=()=>send(q);$("f-prompts").append(b);
   }
   let priorWidth;

@@ -9,7 +9,7 @@
 <script type="module">
 import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@0.85.1/build/stlite.js";
 const files={};
-await Promise.all(["streamlit_app.py","index.html","trends.js","experiments.js","app.js","style.css","scenario.js","forecast.js","forecast.css","metrics.json","chat-data.js","assistant.js","chat.css","experiments.css"].map(async file=>{
+await Promise.all(["streamlit_app.py","index.html","trends.js","habit-data.js","experiments.js","app.js","style.css","scenario.js","forecast.js","forecast.css","metrics.json","chat-data.js","assistant.js","chat.css","experiments.css"].map(async file=>{
   const res=await fetch(file);if(!res.ok)throw new Error(file);
   files[file]=await res.text()
 }));
