@@ -2,7 +2,16 @@
 function createForecast(data) {
   const S=Scenario;
   const defaults=city=>S.baseline(data,city);
-  let state=defaults("All"), more=[], chartMode="cm", focus=4, lastChat=false;
+  let state=defaults("All"), more=[], chartMode="cm", focus=4, lastChat=false, chosen="waiver";
+  const basketRate=trends.basket.cases[0].weekly_aov_rate*100;
+  const presets={
+    baseline:["No changes","Keep today’s fees and costs",{cut:0}],
+    waiver:["Fee waiver","Cut waivers 8% weekly",{cut:8}],
+    basket:["AOV growth","Continue the observed pace",{cut:0,aovGrowth:basketRate,horizon:52}],
+    shifts:["Lower shift cost","₹2,000 shifts · 8% cut",{rent:2000,cut:8}],
+    staged:["Fewer stores","14 then 12 · 10% cut",{cut:10,staged:true}],
+    combined:["Combined plan","Lower costs · 1% growth",{cut:8,rent:2000,rider:55,pack:6,growth:1}]
+  };
   const whole=x=>(x<0?"−":"")+"₹"+int(Math.abs(x));
   const sign=x=>x<0?"neg":"pos";
   const titleCity=()=>state.city==="All"?"All cities":state.city;
@@ -26,27 +35,36 @@ function createForecast(data) {
     ["rider","Rider per order",20,100,1,"₹"],
     ["pack","Packaging per order",0,30,1,"₹"],
     ["rent","Store per night",0,5000,25,"₹"],
-    ["stores","Active stores",1,32,1,""]
+    ["stores","Active stores",1,32,1,""],
+    ["aovGrowth","Weekly AOV growth",-3,3,.001,"%"]
   ];
   const slider=([id,l,min,max,step])=>`<label class="slider"><span>${l}<output id="v-${id}"></output></span><input type="range" min="${min}" max="${max}" step="${step}" id="f-${id}"></label>`;
   const legacy=$("plan").innerHTML;
   $("plan").innerHTML=`
   <div class="title ftitle"><div><span class="kicker">NIGHT SERVICE  /  SCENARIOS FROM 23 NOV 2026</span>
-    <h1>When do nights break even?</h1></div>
+    <h1>Run a forecast</h1></div>
+    <div class="choices" id="f-view"><button id="f-run-mode">Run scenarios</button><button id="f-history-mode">Explore study data</button></div>
+  </div>
+  <article id="scenario-chat">
+    <div class="title"><h2>Ask the bot to run a test</h2><div class="fopts"><button class="link" id="grid-jump">Compare cuts ↓</button><button class="link" id="f-clear">Clear chat</button></div></div>
+    <div id="f-messages" aria-live="polite"></div>
+    <form id="f-ask"><input id="f-question" aria-label="Forecast question" required maxlength="260" placeholder="Try ₹2,000 shifts and 1% growth"><button>Run ↗</button></form>
+    <div id="f-prompts" class="samples"></div>
+  </article>
+  <div id="f-history" hidden></div>
+  <div id="f-simulator">
+  <article id="f-all-plans" hidden></article>
+  <div id="f-presets">${Object.entries(presets).map(([key,[title,caption]])=>`<button data-preset="${key}"><b>${title}</b><span>${caption}</span></button>`).join("")}</div>
+  <div class="title ftitle"><h2 id="f-active">Scenario results</h2>
     <div class="fopts"><select id="f-city" aria-label="Forecast city">${["All",...Object.keys(data.stores)].map(p=>opt(p,p==="All"?"All cities":p)).join("")}</select>
     <select id="f-horizon" aria-label="Weeks shown">${S.horizons.map(w=>opt(w,w+" weeks")).join("")}</select>
     <button class="subtle" id="f-reset">Reset ↺</button></div>
   </div>
   <div id="f-tiles"></div>
-  <article id="scenario-chat">
-    <div class="title"><h2>Ask about a scenario</h2><div class="fopts"><button class="link" id="grid-jump">Compare all ↓</button><button class="link" id="f-clear">Clear chat</button></div></div>
-    <div id="f-messages" aria-live="polite"></div>
-    <form id="f-ask"><input id="f-question" aria-label="Forecast question" required maxlength="260" placeholder="What if we cut free delivery by 10% each week?"><button>Ask ↗</button></form>
-    <div id="f-prompts" class="samples"></div>
-  </article>
+  <div id="f-periods" aria-live="polite"></div>
   <div class="flayout">
     <article id="f-controls"><h2>Assumptions</h2>
-      <div class="choices" id="f-cuts">${[0,8,10,100].map(n=>`<button data-cut="${n}">${n}%</button>`).join("")}</div>
+      <div class="choices" id="f-cuts">${[0,6,7,8,9,10,11,12,13,14,15,100].map(n=>`<button data-cut="${n}">${n}%</button>`).join("")}</div>
       <label>How to reduce free delivery<select id="f-mode">
         <option value="relative">Cut remaining free share (%)</option><option value="points">Subtract percentage points</option>
         <option value="lost">Lose affected orders entirely</option>
@@ -55,8 +73,11 @@ function createForecast(data) {
       ${controls.slice(0,2).map(slider).join("")}
       <div class="note" id="f-proxy"></div>
       ${slider(controls[2])}
-      <div class="choices" id="f-growth-presets">${[-2,0,2,5,10].map(v=>`<button data-growth="${v}">${v>0?"+":""}${v}%</button>`).join("")}</div>
-      <details><summary>Unit costs, prices &amp; stores</summary>${controls.slice(3).map(slider).join("")}
+      <div class="choices" id="f-growth-presets">${[-1.5,0,.5,1,2].map(v=>`<button data-growth="${v}">${v>0?"+":""}${v}%</button>`).join("")}</div>
+      ${slider(controls.at(-1))}
+      <label>Store coverage<select id="f-coverage"><option value="fixed">Fixed store count</option><option value="staged">14 stores, then 12 in week 5</option></select></label>
+      <p id="f-routing" class="note" hidden>75% of paused shift costs saved. Transfer 80% of affected orders at ₹5 extra each.</p>
+      <details id="f-costs"><summary>Unit costs, prices &amp; stores</summary>${controls.slice(3,-1).map(slider).join("")}
       <p class="note">Changing fees or store count does not automatically change demand. Adjust growth and retention to model that response.</p></details>
     </article>
     <article id="f-graph">
@@ -87,17 +108,33 @@ function createForecast(data) {
     <p>Weekly contribution equals 22% of discounted GMV at the default margin plus actual fees, less rider, packaging and seven nights of store costs. Break-even means the first nonnegative week. Recovery includes the original eight weeks of night losses and all subsequent results. Both search 52 weeks regardless of chart length. Dates refer to week starts.</p>
     <p>These are scenarios. Capacity, basket size, unit costs and competition can change. Long-run growth compounds and may be unrealistic. The shaded demand range replays historical extremes under the selected assumptions. It is not a statistical confidence interval. Calculations use unrounded expected order counts.</p>
   </details>
-  <details id="base-forecast"><summary>Original four-week demand forecast and backtest · all cities</summary>${legacy}</details>`;
+  <details id="base-forecast"><summary>Original four-week demand forecast and backtest · all cities</summary>${legacy}</details></div>`;
+
+  const explore=buildExperiments(data,trends,chatData);
+  function view(history){
+    $("f-history").hidden=!history;
+    $("f-simulator").hidden=history;
+    $("f-run-mode").setAttribute("aria-pressed",!history);
+    $("f-history-mode").setAttribute("aria-pressed",history);
+  }
+  $("f-run-mode").onclick=()=>view(false);
+  $("f-history-mode").onclick=()=>view(true);
+  view(false);
 
   function sync(){
+    $("f-active").textContent=chosen?presets[chosen][0]:"Custom scenario";
+    $("f-coverage").value=state.staged?"staged":"fixed";
+    $("f-coverage").disabled=state.city!=="All";
+    $("f-routing").hidden=!state.staged;
+    document.querySelectorAll("[data-preset]").forEach(btn=>btn.setAttribute("aria-pressed",btn.dataset.preset===chosen));
     for(const id of ["city","horizon","mode","cadence"])$("f-"+id).value=state[id];
     for(const [key,,, , ,suffix] of controls){
       let v=state[key];
       if(key==="retention"&&state.mode==="lost")v=0;
       const input=$("f-"+key);
       input.value=v;
-      input.disabled=key==="retention"&&state.mode==="lost";
-      $("v-"+key).textContent=suffix==="₹"?money(v):unit(v)+(key==="cut"&&state.mode==="points"?" pp":suffix);
+      input.disabled=(key==="retention"&&state.mode==="lost")||(key==="stores"&&state.staged);
+      $("v-"+key).textContent=key==="stores"&&state.staged?"14 → 12":suffix==="₹"?money(v):unit(v,key==="aovGrowth"||key==="growth"?3:1)+(key==="cut"&&state.mode==="points"?" pp":suffix);
     }
     $("f-proxy").textContent=state.mode==="lost"?"All displaced orders are lost.":"87.1% is an experiment-based proxy. Try 100% for full retention.";
     document.querySelectorAll("[data-cut]").forEach(b=>{
@@ -184,28 +221,34 @@ function createForecast(data) {
 
   function renderPlan(){
     sync();
+    $("f-all-plans").hidden=true;
     const sim=S.project(state),base=S.project({...state,cut:0});
     const change=sim.month-base.month;
+    const end=sim.weeks[state.horizon-1];
+    const unchanged=S.project({...defaults(state.city),cut:0}).weeks[state.horizon-1];
+    const gap=end.total-unchanged.total;
+    $("f-periods").innerHTML=`<div><span>${state.horizon}-week contribution</span><b>${whole(end.total)}</b></div><div><span>vs unchanged operations¹</span><b>${gap>0?"+":""}${whole(gap)}</b></div><div><span>Week ${state.horizon} orders</span><b>${int(end.orders)}</b></div><div><span>Week ${state.horizon} AOV</span><b>${money(end.aov)}</b></div>`;
     const kpi=(name,t)=>tile(name,t?"Week "+t:"Not reached",t?S.label(t):"Within 52 projected weeks",t?"pos":"");
     $("f-tiles").innerHTML=tile("4-week contribution",whole(sim.month),"23 Nov – 20 Dec 2026",sign(sim.month),"hero")+
       tile("Change vs no cut",(change>0?"+":"")+whole(change),"First four weeks",sign(change))+
       kpi("Weekly break-even",sim.first)+kpi("Cumulative recovery",sim.recovery);
     $("f-baseline").textContent=`${titleCity()} starts with ${int(state.volume)} weekly orders from week 16. The baseline uses eight weeks of night sales for the basket, costs and initial free share (${pct(state.share*100)}). The standard fee was ₹25. Prior contribution was ${whole(state.prior)}.`;
-    $("f-policy").textContent=`${titleCity()} · ${int(state.volume)} starting orders/week · ${unit(100*state.share)}% initially free · ${cutLabel()} cut ${cadence()} · ${unit(sim.retention*100)}% retained · ${unit(state.growth)}% weekly growth.`;
+    $("f-policy").textContent=`${titleCity()} · ${cutLabel()} cut ${cadence()} · ${unit(sim.retention*100)}% retained · weekly growth ${unit(state.growth,3)}% orders and ${unit(state.aovGrowth,3)}% AOV · ${state.staged?"14 → 12":state.stores} stores · ₹${int(state.rent)}/shift · ₹${state.rider} rider + ₹${state.pack} packaging. ¹ Original fees, costs and flat demand.`;
     const compare=[...new Set([0,8,10,state.cut,...more])].sort((a,b)=>a-b);
     $("f-comparison").innerHTML=tab(["Cut","Free in week 4","Orders · 4 weeks","Week 4 margin","4-week total","vs no cut","First break-even"],compare.map(cut=>{
       const x=S.project({...state,cut});
       return [`<button class="link" data-choice="${cut}" aria-pressed="${state.cut===cut}">${cutLabel(cut)}</button>`,pct(x.week4.freeRate),int(x.monthOrders),whole(x.week4.cm),whole(x.month),whole(x.month-base.month),x.first?milestone(x.first):"Not in 52 weeks"];
     }));
-    $("f-comparison").querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{state.cut=+b.dataset.choice;more=[];renderPlan()});
+    $("f-comparison").querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{more=[];update({cut:+b.dataset.choice})});
     $("f-ceiling").textContent=`${hurdle(sim)} At ${int(state.volume)} deliveries per week, charging ${money(state.fee)} on every order with no lost demand would give ${whole(sim.fullyPaid)} per week after ${whole(sim.fixed)} in store costs.${sim.fullyPaid<0?" Ending free delivery alone would still leave a loss at that volume.":""}`;
-    const heads=["Week of","Orders","Free","Paid","Lost","Free share (%)","Break-even orders","Contribution (₹)","Cumulative (₹)"];
+    if(state.staged||state.aovGrowth)$("f-ceiling").textContent=hurdle(sim)+" Projected week 4 shifts cost "+whole(sim.fixed)+". "+(state.staged?"The pilot pauses two more stores from week 5.":"Weekly basket growth compounds from week 1.");
+    const heads=["Week of","Orders","Free","Paid","Lost","Free share (%)","Break-even orders","Contribution (₹)","Balance incl. launch (₹)","Weekly AOV (₹)","Open stores","Shift costs (₹)"];
     const shown=sim.weeks.slice(0,state.horizon);
-    $("f-table").innerHTML=tab(heads,shown.map(w=>[S.label(w.t),int(w.orders),int(w.free),int(w.paid),int(w.lost),unit(w.freeRate,2),w.target==null?"—":int(w.target),money(w.cm),money(w.balance)]));
+    $("f-table").innerHTML=tab(heads,shown.map(w=>[S.label(w.t),int(w.orders),int(w.free),int(w.paid),int(w.lost),unit(w.freeRate,2),w.target==null?"—":int(w.target),money(w.cm),money(w.balance),money(w.aov),w.stores,money(w.fixed)]));
     $("f-csv").onclick=()=>{
       const config=["City","Cut (%) or pp","Rule","Cadence (weeks)","Retention (%)","Growth (%)","Fee","AOV","Discount","Goods margin (%)","Rider","Pack","Store cost","Stores"];
       const settings=[state.city,state.cut,state.mode,state.cadence,sim.retention*100,state.growth,state.fee,state.aov,state.discount,state.margin,state.rider,state.pack,state.rent,state.stores];
-      const lines=[[...heads,...config],...shown.map(w=>[S.label(w.t),...[w.orders,w.free,w.paid,w.lost,w.freeRate].map(v=>v.toFixed(3)),w.target??"",w.cm.toFixed(2),w.balance.toFixed(2),...settings])];
+      const lines=[[...heads,...config,"AOV growth %","Staged coverage"],...shown.map(w=>[S.label(w.t),...[w.orders,w.free,w.paid,w.lost,w.freeRate].map(v=>v.toFixed(3)),w.target??"",w.cm.toFixed(2),w.balance.toFixed(2),w.aov.toFixed(2),w.stores,w.fixed,...settings,state.aovGrowth,state.staged])];
       const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\uFEFF"+lines.map(r=>r.join(",")).join("\r\n")],{type:"text/csv"}));
       a.download="night-forecast-"+state.city+"-"+state.cut+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     };
@@ -242,14 +285,15 @@ function createForecast(data) {
       more=[];update(grid[+b.dataset.case].patch);$("f-tiles").scrollIntoView({block:"start"});
     });
     $("grid-export").onclick=()=>{
-      const header=["City","Weekly growth %","Timing","Cut","Order retention %","4-week orders","4-week INR","Week 4 INR","Break-even week","Recovery week","Fee","AOV","Discount","Goods margin %","Rider","Pack","Night store cost","Stores"];
-      const csv=grid.map(x=>[titleCity(),state.growth,runLabel(x.patch),rateLabel(x.patch),x.patch.retention,x.monthOrders.toFixed(2),x.month.toFixed(2),x.week4.cm.toFixed(2),x.first??"Not in 52",x.recovery??"Not in 52",state.fee,state.aov,state.discount,state.margin,state.rider,state.pack,state.rent,state.stores]);
+      const header=["City","Weekly growth %","Timing","Cut","Order retention %","4-week orders","4-week INR","Week 4 INR","Break-even week","Recovery week","Fee","AOV","Discount","Goods margin %","Rider","Pack","Night store cost","Stores","Weekly AOV growth %","Staged coverage"];
+      const csv=grid.map(x=>[titleCity(),state.growth,runLabel(x.patch),rateLabel(x.patch),x.patch.retention,x.monthOrders.toFixed(2),x.month.toFixed(2),x.week4.cm.toFixed(2),x.first??"Not in 52",x.recovery??"Not in 52",state.fee,state.aov,state.discount,state.margin,state.rider,state.pack,state.rent,state.staged?14:state.stores,state.aovGrowth,state.staged]);
       const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([[header,...csv].map(r=>r.join(",")).join("\n")],{type:"text/csv"}));
       a.download="night-scenarios-"+state.city+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     };
   }
 
   function update(patch){
+    if(Object.keys(patch).some(k=>k!=="horizon"))chosen=null;
     if(patch.retention===null)patch.retention=proxy;
     if(patch.city&&patch.city!==state.city){
       const {cut,retention,growth,cadence,mode,horizon}=state;
@@ -259,12 +303,77 @@ function createForecast(data) {
     Object.assign(state,patch);renderPlan();
   }
   function resetPlan(){
-    state=defaults("All");more=[];chartMode="cm";focus=4;lastChat=false;
+    state=defaults("All");more=[];chartMode="cm";focus=4;lastChat=false;chosen="waiver";
     $("f-messages").replaceChildren();renderPlan();
   }
+  function runPreset(key){
+    view(false);
+    chosen=key;
+    state={...defaults("All"),...presets[key][2]};
+    focus=state.horizon;chartMode="cm";more=[];lastChat=true;
+    renderPlan();
+    return summary();
+  }
+  function summary(){
+    const x=S.project(state),end=x.weeks[state.horizon-1];
+    return (chosen?presets[chosen][0]:"Custom scenario")+" · "+titleCity()+"\n"+
+      cutLabel()+" cut "+cadence()+", ₹"+int(state.rent)+" shifts, "+(state.staged?"14 then 12":state.stores)+" stores, ₹"+state.rider+" rider and ₹"+state.pack+" packaging. Weekly growth of "+unit(state.growth,3)+"% in orders and "+unit(state.aovGrowth,3)+"% in basket value.\n"+
+      state.horizon+" weeks: "+whole(end.total)+" contribution. Week "+state.horizon+" ends "+S.label(state.horizon,true)+" with "+int(end.orders)+" orders at "+money(end.aov)+" AOV.\nWeekly break-even: "+(x.first?milestone(x.first):"not reached within 52 weeks")+". Full recovery: "+(x.recovery?milestone(x.recovery):"not reached within 52 weeks")+".";
+  }
+  function runRequest(raw){
+    const q=S.normalize(raw);
+    if(/(?:show|compare|run|list) (?:all )?(?:the )?(?:presets|plans|experiments|scenarios|simulations)\b/.test(q)){
+      view(false);
+      const plans=Object.entries(presets).map(([key,[label,,patch]])=>({key,label,x:S.project({...defaults("All"),...patch})}));
+      const table=$("f-all-plans");
+      table.innerHTML='<h2>All six plans · all cities</h2><p class="note">Each row starts from the original costs and volumes. Select a plan to load its assumptions below.</p><div class="scroll">'+tab(
+        ["Scenario","13 weeks","26 weeks","52 weeks","First week ≥0","Full recovery"],
+        plans.map(({key,label,x})=>['<button class="link" data-load="'+key+'">'+label+'</button>',...[13,26,52].map(w=>whole(x.weeks[w-1].total)),...[x.first,x.recovery].map(w=>w?"W"+w:"None in 52w")]))+'</div>';
+      table.querySelectorAll("[data-load]").forEach(btn=>btn.onclick=()=>runPreset(btn.dataset.load));
+      table.hidden=false;lastChat=false;
+      return "All cities · projected contribution over 26 weeks. Choose a plan below to load the chart.\n"+
+        plans.map(({label,x})=>label+" · "+whole(x.weeks[25].total)).join("\n");
+    }
+    const archive=!/%|₹|what if/.test(q)&&[
+      [/(?:daily|5.day|five.day|weekly).*(?:orders|aov|basket|trend|deliver)|order trends|historical|orders by week|day by day|week by week/,0],
+      [/before.*after|launch comparison/,1],[/same buyers|returning customers/,2],
+      [/a\/b|randomi[sz]|fee (?:waiver )?(?:trial|experiment)|conversion/,3],[/novelty|wear off/,4],
+      [/basket sensitivity|aov sensitivity/,5],[/proposed tests|cost tests|proposed experiments/,6]
+    ].find(([re])=>re.test(q));
+    if(archive){
+      const idx=archive[1],band=/all hours/.test(q)?"all":/daytime|day orders/.test(q)?"day":"night";
+      view(true);lastChat=false;
+      const result=explore(idx,band,/daily|day by day/.test(q)?1:/weekly|by week/.test(q)?7:5);
+      return idx===0?"Showing observed "+band+" orders and AOV. Use the period selector or drag the date slider below.":"Study data · "+result;
+    }
+    if(/^(?:run|try|simulate|start|show|model)?\s*(?:the )?(?:baseline|no changes?|unchanged|what if nothing changes|do nothing|status quo)[?.! ]*$/.test(q))return runPreset("baseline");
+    if(!/%|₹|\d+ stores|bengaluru|hyderabad|gurugram|mumbai/.test(q)){
+      const match=[
+        [/combined plan|combined scenario|combined test|combined experiment/,"combined"],
+        [/lower shift|shift cost (?:test|experiment)|cheaper shift|night staffing/,"shifts"],
+        [/fewer stores|staged|reduced coverage|14 (?:then|to) 12/,"staged"],
+        [/aov growth|basket growth|same aov|aov keeps|basket value keeps|observed (?:basket|aov)|basket trend/,"basket"],
+        [/^(?:run|try|simulate) (?:the )?(?:fee waiver|free delivery)(?: test| scenario)?[?.! ]*$/,"waiver"]
+      ].find(([re])=>re.test(q));
+      if(match)return runPreset(match[1]);
+    }
+    if(/(?:compare|run|show|try).*6%?\s*(?:to|through|-)\s*15%/.test(q)){
+      view(false);
+      more=Array.from({length:10},(_,i)=>6+i);
+      update({cut:6,mode:"relative",cadence:1});lastChat=true;
+      return "Weekly waiver cuts · 26-week contribution at current costs and demand assumptions\n"+more.map(cut=>cut+"% · "+whole(S.project({...state,cut}).weeks[25].total)).join("\n")+"\nThe chart shows 6%. Pick any rate below.";
+    }
+    if(/(?:observed|same|continue).*?(?:decline|order trend)|orders keep falling/.test(q)){
+      view(false);update({growth:trends.basket.cases[1].weekly_order_rate*100});lastChat=true;return summary();
+    }
+    return null;
+  }
   function reply(raw){
+    const request=runRequest(raw);
+    if(request!==null)return request;
     const parsed=S.parse(raw,Object.keys(data.stores));
     if(parsed.error)return parsed.error;
+    view(false);
     if(parsed.reset){resetPlan();return "Restored all cities, the 8% weekly cut and the original costs."}
     const {patch}=parsed;
     const cuts=parsed.cuts.length?parsed.cuts:more;
@@ -273,6 +382,7 @@ function createForecast(data) {
       const grid=S.compare(state,proxy,rates());
       return titleCity()+" · "+gridSummary(grid)+" See Compare all scenarios in Forecast for weekly and four-week cuts, relative and percentage-point cuts, and 0%, 50%, 87.1% or 100% of affected orders staying paid.";
     }
+    if(cuts.length<=1)return summary();
     const base=S.project({...state,cut:0}), active=S.project(state);
     const result=(cuts.length?cuts:[state.cut]).map(cut=>{
       const x=S.project({...state,cut}),delta=x.month-base.month;
@@ -294,16 +404,18 @@ function createForecast(data) {
     $("f-"+id).onchange=e=>update({[id]:["city","mode"].includes(id)?e.target.value:+e.target.value});
   }
   $("grid-metric").onchange=renderMatrix;
-  $("grid-jump").onclick=()=>$("f-grid").scrollIntoView({block:"start"});
+  $("grid-jump").onclick=()=>{view(false);$("f-grid").scrollIntoView({block:"start"})};
   $("grid-growth").onchange=e=>update({growth:+e.target.value});
   for(const [id] of controls)$("f-"+id).oninput=e=>{if(id==="cut")more=[];update({[id]:+e.target.value})};
   document.querySelectorAll("[data-cut]").forEach(b=>b.onclick=()=>{more=[];update({cut:+b.dataset.cut})});
   document.querySelectorAll("[data-growth]").forEach(b=>b.onclick=()=>update({growth:+b.dataset.growth}));
   document.querySelectorAll("[data-chart]").forEach(b=>b.onclick=()=>{chartMode=b.dataset.chart;renderPlan()});
   $("f-reset").onclick=resetPlan;
+  $("f-coverage").onchange=ev=>update({stores:16,staged:ev.target.value==="staged"});
+  document.querySelectorAll("[data-preset]").forEach(btn=>btn.onclick=()=>runPreset(btn.dataset.preset));
   $("f-clear").onclick=()=>{$("f-messages").replaceChildren();lastChat=false;more=[];renderPlan()};
   $("f-ask").onsubmit=e=>{e.preventDefault();const q=$("f-question").value.trim();if(q)send(q)};
-  for(const q of ["Compare 8% and 10% weekly cuts","What if demand grows 2%?","When does Bengaluru break even?","What if everyone pays?","Show all scenarios"]){
+  for(const q of ["Run all plans","Compare 8% and 10% weekly cuts","Try ₹2,000 shifts and 1% growth","Run the AOV growth test","Show daily orders"]){
     const b=document.createElement("button");b.textContent=q;b.onclick=()=>send(q);$("f-prompts").append(b);
   }
   let priorWidth;

@@ -49,3 +49,21 @@
 #base-forecast h1{font-size:23px}
 @media(max-width:1000px){#plan .flayout{grid-template-columns:260px minmax(0,1fr)}#f-tiles{grid-template-columns:repeat(2,1fr)}#f-detail b{font-size:15px}#plan .flayout article{padding:12px}}
 @media(max-width:800px){#plan .flayout{grid-template-columns:1fr}#plan .flayout #f-graph{grid-row:1}#f-tiles{gap:8px}#scenario-chat{padding:12px}.fopts{gap:6px}.fopts select{font-size:12px;padding:7px 4px}#f-tiles .tile{padding:10px}#f-tiles .tile strong{font-size:19px}.choices button{font-size:12px}#f-detail b{font-size:14px}#f-ask{gap:5px}#f-ask button{padding:10px}#f-detail{gap:5px;padding:9px}#f-detail span{font-size:11px}#f-plot svg{min-width:0}#f-plot{overflow:visible}#f-plot text{font-size:13px}#f-prompts button{text-align:left}}
+
+#f-presets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:17px 0 21px}
+#f-presets button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:white;border:1px solid #cddedc;color:var(--ink);padding:13px 14px;border-radius:11px;line-height:1.4}
+#f-presets button span{font-weight:400;font-size:12px;color:#4f6770;margin-top:5px}
+#f-presets button:hover{border-color:#108878;filter:none}
+#f-presets button[aria-pressed=true]{border-color:#087d6e;background:#e0f6ef;box-shadow:inset 0 0 0 1px #087d6e}
+#f-presets button[aria-pressed=true] b{color:#006655}
+#f-periods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;background:#e4f2ef;padding:12px 16px;border-radius:10px;margin-top:12px}
+#f-periods span,#f-periods b{display:block}
+#f-periods span{color:#406463;font-size:12px}
+#f-periods b{font-size:18px}
+#f-controls #f-cuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#f-view button{padding:9px 15px}
+#f-history{margin-top:18px}
+#f-history article{margin-top:15px}
+#plan :is(button,select,input):focus-visible{outline:3px solid #53c9b4;outline-offset:2px}
+@media(max-width:1070px){#f-presets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){#f-periods{grid-template-columns:1fr 1fr}#f-periods b{font-size:16px}#f-presets{grid-template-columns:1fr 1fr;gap:6px}#f-presets button{padding:9px 10px;font-size:13px}#f-presets button span{font-size:11px}#f-view button{padding:8px 12px}#f-simulator .fopts{width:100%}#f-tiles .tile strong{white-space:normal;overflow-wrap:anywhere}}

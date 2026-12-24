@@ -83,3 +83,39 @@ test("Conversation recognises rates, cadence, retention, growth and city",()=>{
   assert.ok(parse("cut 105%").error);
   assert.ok(parse("random question").error);
 });
+
+test("Forecast reproduces the published six-month cost and network scenarios",()=>{
+  const load=name=>JSON.parse(require("node:fs").readFileSync("./docs/"+name+".js","utf8").split("=").slice(1).join("=").trim().slice(0,-1));
+  const cases=load("chat-data").cases;
+  for(const [key,totals] of Object.entries(cases)){
+    const args=key.split("|");
+    if(args.length===4){
+      const [cut,growth,rent,save]=args.map(Number);
+      const sim=S.project({...all,cut,growth,rent,rider:save?55:58,pack:save?6:7});
+      for(const [i,w] of [13,26].entries())assert.ok(Math.abs(sim.weeks[w-1].total-totals[i])<.006);
+    }else if(/^staged(\d+|_no_cut)$/.test(args[0])){
+      const cut=Number(args[0].slice(6))||0;
+      const sim=S.project({...all,cut,growth:Number(args[1]),staged:true});
+      for(const [i,w] of [13,26].entries())assert.ok(Math.abs(sim.weeks[w-1].total-totals[i])<.006,key);
+      assert.equal(sim.first,totals[2]);assert.equal(sim.recovery,totals[4]);
+      assert.equal(sim.weeks[3].stores,14);assert.equal(sim.weeks[4].stores,12);
+    }
+  }
+  for(const r of load("trends").basket.cases){
+    const sim=S.project({...all,cut:0,growth:r.weekly_order_rate*100,aovGrowth:r.weekly_aov_rate*100});
+    for(const w of [13,26,52]){
+      close(sim.weeks[w-1].aov,r[w].aov);
+      close(sim.weeks[w-1].total,r[w].total_cm);
+    }
+  }
+});
+test("Forecast bot applies prices, basket growth, coverage and timeframes separately",()=>{
+  const parse=q=>S.parse(q,Object.keys(data.stores));
+  assert.deepEqual(parse("Try 10% weekly cuts, ₹2,000 shifts and 1% demand growth").patch,{growth:1,cut:10,rent:2000,cadence:1});
+  assert.deepEqual(parse("₹55 rider, ₹6 packaging, 8% cut for six months").patch,{cut:8,rider:55,pack:6,horizon:26});
+  assert.equal(parse("AOV grows by 0.5% weekly").patch.aovGrowth,.5);
+  assert.equal(parse("10% cut, 14 then 12 stores").patch.staged,true);
+  assert.ok(parse("0 stores").error);
+  assert.ok(parse("₹9000 shifts").error);
+  assert.ok(parse("AOV grows by 5%").error);
+});

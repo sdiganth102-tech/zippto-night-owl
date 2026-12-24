@@ -69,7 +69,7 @@ function render(){
 }
 function details(){
   const cs=data.checks;
-  buildExperiments(data,trends,chatData);
+  renderFindings(data,trends,chatData);
   $("plan").innerHTML=`<span class="kicker">ALL CITIES  /  NIGHT ONLY  /  UNCHANGED SERVICE</span><h1>Four-week demand forecast</h1>
   <div class="tiles">${tile("Expected deliveries",int(cs.forecast_total),"23 Nov – 20 Dec 2026") + tile("Orders per week","3,538","Latest weekly volume")+tile("Break-even per week","5,289","At current unit economics")}</div>
   <article><h2>Planning baseline</h2><div class="scroll">${tab(["Week starting","Night orders","Observed low scenario","Observed high scenario"],data.forecast.map(x=>[x.start,int(x.orders),int(x.low_scenario),int(x.high_scenario)]))}</div>
@@ -158,12 +158,13 @@ function addText(parent,tag,text,cls=""){
 }
 function ask(q){
   const messages=$("messages");
-  const response=assistant.answer(q);
+  const run=/^(?:please )?(?:run|simulate|try|model)\b/i.test(q);
+  const response=run?null:assistant.answer(q);
   let result=response;
   if(response){context={};planner.clear()}
   else{
-    const simulation=Scenario.isScenario(q)||planner.follow(q.toLowerCase());
-    const body=answer(q);
+    const simulation=run||Scenario.isScenario(q)||planner.follow(q.toLowerCase());
+    const body=run?planner.reply(q):answer(q);
     const guide=/^(Try |I can|Only weeks|No matching|Choose |Set rupee)/.test(body);
     const forecast=/forecast|predict/i.test(q);
     const cohort=/habit|daytime.*night users|night users.*day/i.test(q);

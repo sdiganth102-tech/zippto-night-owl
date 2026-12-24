@@ -1,6 +1,6 @@
 /* The experiment log keeps observed comparisons, the randomized trial and scenarios distinct. */
 function buildExperiments(data,t,refs){
-  const root=$("test"), e=data.effects, b=t.basket, cs=data.checks;
+  const root=$("f-history"), e=data.effects, b=t.basket, cs=data.checks;
   const fmt=(x,d=2)=>x.toFixed(d), delta=(v,d=2)=>(v>0?"+":"")+fmt(v,d)+"%";
   const change=(v,w)=>delta(100*(v/w-1)), lac=v=>money(v/100000)+" lakh";
   const day=s=>new Date(s+"T00:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
@@ -22,7 +22,7 @@ function buildExperiments(data,t,refs){
     ["Cost tests","Simulations and proposals","Which operating changes are worth testing?","Pricing alone still loses money at flat demand. Verify savings before expanding."]
   ];
   const num=i=>String(i+1).padStart(2,"0");
-  root.innerHTML=`<div class="ex-top"><div><span class="kicker">ALL FOUR CITIES &nbsp; / &nbsp; 3 AUG – 22 NOV 2026 &nbsp; / &nbsp; IST</span><h1>Experiments & findings</h1></div>
+  root.innerHTML=`<div class="ex-top"><div><span class="kicker">ALL FOUR CITIES &nbsp; / &nbsp; 3 AUG – 22 NOV 2026 &nbsp; / &nbsp; IST</span><h2>Explore the study data</h2></div>
     <button class="subtle" id="ex-index">View all findings ↓</button></div>
     <div class="ex-nav" aria-label="Study selector">${steps.map(([name],i)=>`<button data-study="${i}"><small>${num(i)}</small> ${name}</button>`).join("")}</div>
     <article id="ex-panel"></article>
@@ -178,7 +178,74 @@ function buildExperiments(data,t,refs){
       }))+verdict("The smaller network assumes 75% of each paused shift is saved and 80% of affected orders move at ₹5 extra. Verify demand and payroll savings before expansion.")+
       '<h3>Proposed field tests</h3>'+refs.studies.filter(s=>s.status==="Proposed").map(s=>`<p><b>${s.name}</b> · ${s.summary}</p>`).join("")+
       '<button class="link" id="ex-plan">Explore the forecast ↗</button>';
-    $("ex-plan").onclick=()=>page("plan");
+    $("ex-plan").onclick=()=>$("f-run-mode").click();
   }
   show(active);
+  return (index,group="night",days=5)=>{
+    step=days;band=group;show(index);
+    return steps[index][3];
+  };
+}
+
+/* A fixed reading view. All selectors, simulations and downloads live in Forecast. */
+function renderFindings(data,t,refs){
+  const e=data.effects,b=t.basket,night=t.data["night-7"],first=t.data["night-28"][0],last=t.data["night-28"][1];
+  const teal="#00796c",purple="#6650ae",slate="#8096a2",red="#bb5036";
+  const sign=x=>(x>=0?"+":"")+x.toFixed(2)+"%";
+  const line=(title,items,key,fmt,color)=>{
+    const a=items.map(r=>r[key]),lo=Math.min(...a),hi=Math.max(...a);
+    const x=i=>29+i*67,y=n=>36+(hi-n)*100/(hi-lo||1);
+    const points=a.map((v,i)=>x(i)+","+y(v)).join(" ");
+    return `<div class="reading-plot"><div><b>${title}</b><strong style="color:${color}">${sign(100*(a.at(-1)/a[0]-1))}</strong></div>
+      <svg viewBox="0 0 530 177" role="img" aria-label="${title} by week, ${a.map(fmt).join(", ")}">
+      ${[36,86,136].map(h=>`<path d="M29 ${h}H498" stroke="#dce7e8"/>`).join("")}
+      <polygon points="29,146 ${points} 498,146" fill="${color}" opacity=".07"/>
+      <polyline points="${points}" fill="none" stroke="${color}" stroke-width="2.8" stroke-linejoin="round"/>
+      ${a.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="4.8" fill="${color}" stroke="white" stroke-width="2"/>
+        <text x="${x(i)}" y="${y(v)-12}" font-weight="600">${fmt(v)}</text><text x="${x(i)}" y="165" fill="#566b77">W${i+9}</text>`).join("")}</svg></div>`;
+  };
+  const bars=(title,values,format=money)=>{
+    const max=Math.max(...values.map(v=>Math.abs(v[1])));
+    return `<div class="reading-bars"><b>${title}</b>${values.map(([name,v,c])=>`<div><span>${name}</span><i><i style="width:${100*Math.abs(v)/max}%;background:${c}"></i></i><strong>${format(v)}</strong></div>`).join("")}</div>`;
+  };
+  const article=(id,label,title,graph,body,wide=false)=>`<article class="reading${wide?" read-wide":""}"><span class="kicker">0${id} &nbsp; / &nbsp; ${label}</span><h2>${title}</h2>${graph}<p>${body}</p></article>`;
+  const before=t.data["before-56"][0],after=t.data["all-56"][0],day=t.data["day-56"][0];
+  const paired=(r,early,late)=>[[early,r.before,slate],[late,r.after,teal]];
+  const trial=r=>[["Paid ₹25",r.control,slate],["Free delivery",r.free,teal]];
+  const weeks=Object.values(data.weeks);
+  const novelty=`<div class="reading-plot"><b>Extra night orders per 1,000 users · 95% intervals</b>
+    <svg viewBox="0 0 530 194" role="img" aria-label="Weekly effect of the fee waiver in orders per thousand assigned customers, ${weeks.map(r=>(r.diff*1000).toFixed(1)).join(", ")}">
+    ${[-10,0,10,20,30,40].map(v=>`<path d="M36 ${135-v*2.9}H520" stroke="${v?"#dce7e8":slate}"/><text x="16" y="${139-v*2.9}">${v}</text>`).join("")}
+    ${weeks.map((r,i)=>`<g transform="translate(${60+i*62},0)"><path stroke="${teal}" stroke-width="2" d="M0 ${135-r.low*2900}V${135-r.high*2900}m-5 0h10 M-5 ${135-r.low*2900}h10"/><circle cy="${135-r.diff*2900}" r="5" fill="${teal}"/><text y="186">W${i+9}</text></g>`).join("")}
+    </svg></div>`;
+  const costs=[["Unchanged","0|0|2300|0"],["8% weekly cut","8|0|2300|0"],["Plus ₹2,000 shifts","8|0|2000|0"],["Plus ₹4 saved / order","8|0|2000|4"],["Plus 1% growth / wk","8|1|2000|4"]];
+  const impact=costs.map(([label,key])=>[label,refs.cases[key][1]/1e5]);
+  const costChart=`<div class="reading-bars signed"><b>26-week contribution · ₹ lakh</b>${impact.map(([label,v])=>`<div><span>${label}</span><i><i style="left:${80+Math.min(0,v)*3.5}%;width:${Math.abs(v)*3.5}%;background:${v<0?red:teal}"></i></i><strong>${v.toFixed(2)}</strong></div>`).join("")}</div>`;
+  $("test").innerHTML=`<span class="kicker">ALL FOUR CITIES &nbsp; / &nbsp; 3 AUG – 22 NOV 2026 &nbsp; / &nbsp; IST</span>
+    <h1>Experiments & findings</h1>
+    <p class="note">Only the fee waiver was randomized. Forecast lets you change assumptions and explore the underlying numbers.</p>
+    <div class="reading-grid">`+
+    article(1,"Observed · 28 Sep – 22 Nov","Night orders fell 10.34% from launch week",
+      '<div class="reading-pair">'+line("Delivered orders",night,"orders",int,teal)+line("Average order value",night,"aov",v=>"₹"+v.toFixed(1),purple)+'</div>',
+      `Orders rose in two of seven weekly comparisons. Both orders and AOV rose together only in week 14. Across the two four-week halves, orders fell 5.20% and AOV rose just ${money(last.aov-first.aov)}.`,true)+
+    article(2,"Before and after launch","More deliveries, lower overall basket value",
+      bars("Deliveries in eight weeks",[["Before",before.orders,slate],["After · day",day.orders,teal],["After · all hours",after.orders,teal]],int)+
+      bars("Average order value",[["Before",before.aov,slate],["After · day",day.aov,teal],["After · all hours",after.aov,teal]]),
+      "Daytime orders rose 0.79% and total orders rose 21.27%. The data cannot separate new demand from orders that moved to another time.")+
+    article(3,"Returning buyers","The same customers spent about as much",
+      bars("Night AOV · buyers in both halves",paired(t.same,"First 4 weeks","Last 4 weeks"))+
+      bars("Day AOV · buyers in both periods",paired(t.day_pair,"Before launch","After launch")),
+      `Among ${int(t.same.count)} returning night buyers, average spend per order fell ₹0.23. Each buyer has equal weight. The daytime comparison includes ${int(t.day_pair.count)} customers.`)+
+    article(4,"Randomized trial · 42,000 users","Free delivery raised frequency at a cost",
+      bars("Night orders per assigned user",trial(e.orders_user),x=>x.toFixed(4))+
+      bars("Contribution per user before store costs",trial(e.variable_user)),
+      "Free delivery lifted orders per user by 14.85% (95% interval 10.09% to 19.83%). Contribution fell ₹12.48 per assigned user. Conversion and AOV changes were inconclusive.")+
+    article(5,"Trial follow-up","The weekly advantage shrank by 66%",novelty,
+      "The initial 18.0 extra orders per 1,000 assigned users per week fell to 6.1 in the second half. Novelty may have worn off, but the reason is uncertain.")+
+    article(6,"AOV simulation","Basket growth falls short of break-even",
+      bars("Basket value at 3,538 orders per week",[["Starting average",b.base,slate],["Week 26",b.cases[0][26].aov,purple],["Week 52",b.cases[0][52].aov,purple],["Needed to break even",b.target,teal]]),
+      "Extending the observed 0.345% rise every four weeks with current costs and flat demand still leaves a ₹21.04 lakh loss after 26 weeks. The observed increase is uncertain.")+
+    article(7,"Operating scenarios","Savings and demand both matter",costChart,
+      "Each row adds one change. The waiver cut assumes 87.1% of affected orders remain. The last row requires verified savings and sustained growth. None of these policies has been tested in the field.")+
+    '</div>';
 }

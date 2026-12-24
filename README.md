@@ -6,6 +6,10 @@
 
 ## [Explore the fee-waiver scenarios](https://sdiganth102-tech.github.io/zippto-night-owl/#forecast)
 
+Select **Run scenarios** in Forecast. The six plans load the original all-city assumptions for unchanged service, weekly waiver reductions, continued AOV growth, cheaper shifts, a staged store pilot or combined savings. Type “Run all plans” for a comparison of 13, 26 and 52 weeks. “Try ₹2,000 shifts and 1% demand growth” updates the active scenario. “Show daily orders” opens the observed history. These are local simulations and queries. They never initiate customer trials.
+
+The staged plan uses the four stores identified in the report. It charges 25% of paused shift costs and moves 80% of affected orders at ₹5 each. The combined plan cuts remaining waivers by 8% per week, assumes ₹2,000 shifts, a ₹55 rider cost and ₹6 packaging, and grows demand by 1% per week. The observed basket scenario holds orders flat and uses the compounded rate between equal four-week halves.
+
 Ask “Compare 8% and 10% weekly cuts” and then “What if demand grows 2%?” in the Forecast tab. Select **Compare all** to see 32 combinations of two cuts, two intervals, two interpretations and four retention assumptions. Select a result to chart it. The simulation runs locally and supports CSV downloads. [Streamlit forecast](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html#forecast)
 
 | Weekly reduction in remaining free share | Four-week contribution at flat demand | First weekly break-even with 2% weekly demand growth | Cumulative recovery at 2% |
@@ -110,7 +114,7 @@ These commands assume a fresh checkout. For another run use a new directory thro
 
 ### Dashboard
 
-The [Experiment tab](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html#experiment) separates observed trends, matched customers, the randomized fee waiver and simulations. Select daily, five-day, weekly or four-week periods. The day and all-hours charts align two 56-day windows by weekday. The last day of a five-day view is listed separately and excluded from period comparisons. Before launch there were no night deliveries.
+The [Experiment tab](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html#experiment) separates observed trends, matched customers, the randomized fee waiver and simulations. It shows all seven findings in a single read-only view. Go to [Forecast](https://sdiganth102-tech.github.io/zippto-night-owl/streamlit.html#forecast) and select **Explore study data** to switch between daily, five-day, weekly or four-week periods. The day and all-hours charts align two 56-day windows by weekday. The last day of a five-day view is listed separately and excluded from period comparisons. Before launch there were no night deliveries.
 
 The [basket sensitivity](results/basket_growth.json) uses the 0.345% increase between the first and last four weeks of night AOV. The equivalent compounded weekly rate is about 0.086%. The 95% interval for the rupee difference uses a customer-clustered standard error for the two average baskets. It includes zero and does not capture common shocks. With 3,538 orders a week, the current fee mix and costs, AOV must reach ₹584.62. The [model](basket_model.py) starts at pooled AOV and adds ₹0.22 to contribution per ₹1 increase in basket value. The algebraic week 242 crossing lies well beyond the 52-week scenario horizon. It is unsuitable as a planning date.
 
