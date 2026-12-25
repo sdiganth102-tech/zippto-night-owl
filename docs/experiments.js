@@ -15,8 +15,8 @@ const habitStudy = (() => {
     return ["free_delivery","control"].map((arm,i)=>{
       const customers=i?metrics.checks.control_n:metrics.checks.free_n;
       function period(time){
-        const [orders,,,,,,,contribution]=metrics.cube["All|"+time+"|all|"+arm];
-        return {frequency:orders/customers/8,contribution:contribution/customers};
+        const [orders,gmv,,,,,,contribution]=metrics.cube["All|"+time+"|all|"+arm];
+        return {frequency:orders/customers/8,basket:gmv/orders,contribution:contribution/customers};
       }
       return {customers,before:period("pre"),after:period("post")};
     });
@@ -26,10 +26,13 @@ const habitStudy = (() => {
     const groups=comparison(metrics);
     const [a,b]=groups;
     const gap=b.after.contribution-a.after.contribution;
+    const rupees=value=>"₹"+int(value);
     const max=Math.max(...groups.flatMap(g=>[g.before.frequency,g.after.frequency]));
     function row(group,index){
       return `<div class="order-pair">
-        <b>${index?"₹25 fee":"Free"}</b>
+        <div class="order-label"><b>${index?"₹25 fee":"Free"}</b>
+          <span>+${(100*(group.after.frequency/group.before.frequency-1)).toFixed(1)}%</span>
+        </div>
         <div>${["before","after"].map(period=>{
           const value=group[period].frequency;
           return `<div class="order-line ${period}"><span class="period">${period==="before"?"Before":"After"}</span>
@@ -41,15 +44,27 @@ const habitStudy = (() => {
     return `<article class="experiment-brief">
       <span class="kicker">EXPERIMENT 1 &nbsp; / &nbsp; ${int(a.customers+b.customers)} CUSTOMERS</span>
       <h1>Was free night delivery worth it?</h1>
-      <p>Zippto randomly offered free night delivery to half its customers. The other half paid ₹25 per night order.</p>
+      <p>Zippto randomly assigned customers to free or ₹25 night delivery.</p>
       <figure>
         <figcaption>Weekly orders per 100 customers</figcaption>
-        <span class="chart-scope">Day and night combined · 8 weeks before and after launch</span>
+        <span class="chart-scope">Day + night · 8 weeks before and after launch</span>
         ${groups.map(row).join("")}
       </figure>
+      <div class="order-facts">
+        <div>
+          <h2>Average basket</h2>
+          <span>Before → after launch</span>
+          ${groups.map((g,i)=>`<div><span>${i?"₹25 fee":"Free"}</span><b>${rupees(g.before.basket)} → ${rupees(g.after.basket)}</b></div>`).join("")}
+        </div>
+        <div>
+          <h2>What Zippto kept</h2>
+          <span>Per user over 8 weeks</span>
+          ${groups.map((g,i)=>`<div><span>${i?"₹25 fee":"Free"}</span><b>${money(g.after.contribution)}</b></div>`).join("")}
+        </div>
+      </div>
       <div class="experiment-decision">
         <h2>Keep the ₹25 fee.</h2>
-        <p>Free delivery brought more orders, but the paid group left Zippto <b>${money(gap)} more per customer</b> over eight weeks, before shared store costs.</p>
+        <p>The extra orders didn’t cover the lost fees. Zippto kept <b>${money(gap)} more per customer</b> with paid delivery, before shared store costs.</p>
       </div>
     </article>`;
   }
