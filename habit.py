@@ -31,8 +31,12 @@ def describe(frame, ids, periods):
         orders = counts[cols]
         nights = night[cols]
         n = len(ids) * len(cols)
+        day = frame.loc[~frame.night & frame.period.isin(cols), "gmv"]
+        day_paise = int((day*100).round().sum())
+        assert len(day) == (orders-nights).to_numpy().sum()
         return dict(frequency=orders.to_numpy().sum().item()/n,
-                    daytime=(orders-nights).to_numpy().sum().item()/n,
+                    daytime=len(day)/n, day_orders=len(day),
+                    day_aov=day_paise/100/len(day) if len(day) else None,
                     active_pct=100*orders.gt(0).to_numpy().sum().item()/n,
                     active_weeks=orders.gt(0).sum(axis=1).mean(),
                     every_week=int(orders.gt(0).all(axis=1).sum()),
@@ -147,11 +151,41 @@ def compare_groups(orders, assignment, result):
         ROOT/"results/habit_effects.csv", index_label="measure")
 
 
+def customer_followups(orders):
+    """Aggregate first-night service outcomes and paired basket values, without user keys."""
+    date = pd.to_datetime(orders.created_at_ist.str[:10])
+    night = orders[orders.hour_band.eq("night")].sort_values(["created_at_ist", "order_id"])
+    first = night.drop_duplicates("customer_id").set_index("customer_id")
+    early = first[first.created_at_ist.str[:10] <= str((END-pd.Timedelta(days=28)).date())]
+    offset = (date-orders.customer_id.map(pd.to_datetime(early.created_at_ist.str[:10]))).dt.days
+    subsequent = offset[offset.between(1,28)].groupby(orders.customer_id)
+    late = early.delivered_minutes.gt(early.promised_minutes)
+    refund = early.refund_amount.gt(0)
+    service = []
+    for mask in (~late & ~refund, late & ~refund, ~late & refund, late & refund):
+        ids = early.index[mask]
+        next_day = subsequent.min().reindex(ids)
+        service.append(dict(n=len(ids), orders=int(subsequent.size().reindex(ids, fill_value=0).sum()),
+                            returned=[int(next_day.le(d).sum()) for d in (7,14,21,28)]))
+
+    def basket(frame):
+        paise = (frame.gmv*100).round().astype("int64")
+        return paise.groupby(frame.customer_id).mean()/100
+    paired = pd.DataFrame(dict(before=basket(orders[date < LAUNCH]),
+                               after=basket(orders[date >= LAUNCH]), night=basket(night))).dropna()
+    values = []
+    for arm in ("free_delivery", "control"):
+        group = paired[first.experiment_group.reindex(paired.index).eq(arm)]
+        values.append(dict(n=len(group), up=int(group.after.gt(group.before).sum()),
+                           down=int(group.after.lt(group.before).sum()), **group.mean().to_dict()))
+    return dict(service=service, baskets=values)
+
+
 def main(run):
     assert json.loads((run/"validation.json").read_text())["status"] == "PASS"
     orders = pd.read_csv(run/"cleaned/orders.csv", usecols=[
         "customer_id", "order_id", "created_at_ist", "hour_band", "status", "is_test",
-        "delivery_fee", "experiment_group"])
+        "delivery_fee", "experiment_group", "gmv", "refund_amount", "delivered_minutes", "promised_minutes"])
     assert orders.order_id.is_unique and orders.status.eq("DELIVERED").all() and not orders.is_test.any()
     result = study(orders)
     rows = [dict(window=key, **row) for key, group in result.items() for row in group["rows"]]
@@ -159,6 +193,7 @@ def main(run):
     assignments = pd.read_csv(run/"cleaned/experiment_assignment.csv").set_index("customer_id")
     assert assignments.assigned_at.eq(str(LAUNCH.date())).all()
     compare_groups(orders, assignments.experiment_group, result)
+    result.update(customer_followups(orders))
     payload = json.dumps(result, separators=(",", ":"), allow_nan=False)
     (ROOT/"docs/habit-data.js").write_text("const habitData="+payload+";\n", encoding="utf8")
     for arm, group in result["arms"].items():

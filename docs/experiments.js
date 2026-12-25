@@ -36,10 +36,10 @@ const habitStudy = (() => {
   const moneyShort=v=>"₹"+int(v);
 
   // Use measured observations only. Each point also responds to keyboard focus or a tap.
-  function trend({title,caption,series,labels,ticks,format,finding}){
+  function trend({title,caption,series,labels,ticks,format,finding,groups=customerGroups}){
     const x=i=>42+i*434/(labels.length-1);
     const y=v=>164-145*(v-ticks[0])/(ticks.at(-1)-ticks[0]);
-    const describe=i=>labels[i]+" · Free "+format(series[0][i])+" · ₹25 fee "+format(series[1][i]);
+    const describe=i=>[labels[i],...series.map((line,j)=>groups[j]+" "+format(line[i]))].join(" · ");
     const paths=series.map((line,j)=>`<g class="curve series-${j}">
       <polyline points="${line.map((v,i)=>x(i)+","+y(v)).join(" ")}"/>
       ${line.map((v,i)=>j?`<rect x="${x(i)-4}" y="${y(v)-4}" width="8" height="8"/>`:
@@ -59,9 +59,9 @@ const habitStudy = (() => {
     </figure>`;
   }
 
-  function evidenceTable(title,subtitle,rows){
+  function evidenceTable(title,subtitle,rows,columns=customerGroups){
     return `<div class="study-table"><h3>${title}</h3><p class="chart-note">${subtitle}</p>
-      <table><thead><tr><th scope="col">Measure</th>${customerGroups.map((name,i)=>`<th scope="col"><span class="series-${i} marker">${name}</span></th>`).join("")}</tr></thead>
+      <table><thead><tr><th scope="col">${columns===customerGroups?"Measure":"First delivery"}</th>${columns.map((name,i)=>`<th scope="col"><span class="${columns===customerGroups?"series-"+i+" marker":""}">${name}</span></th>`).join("")}</tr></thead>
       <tbody>${rows.map(([name,values])=>`<tr><th scope="row">${name}</th>${values.map(v=>`<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table>
     </div>`;
   }
@@ -76,7 +76,8 @@ const habitStudy = (() => {
       type:"Randomized fee test", question:"Did free night delivery pay for itself?",
       setup:`Zippto randomly offered ${int(a.customers)} customers free night delivery. The other ${int(b.customers)} faced a ₹25 fee. We checked whether extra orders covered the lost fees.`,
       verdict:"Keep the ₹25 fee.",
-      conclusion:`Across day and night, the free group placed about ${extra} more orders per 100 customers. The paid group still contributed <b>${money(gap)} more per customer</b> over eight weeks, before shared store costs.`,
+      conclusion:`Over eight weeks, the free group placed about <b>${extra} extra orders per 100 customers</b> across day and night. The money Zippto made on those extra orders didn’t cover the fees it gave up.`,
+      takeaway:`Charging ₹25 left Zippto with <b>${money(gap)} more per customer</b> before shared store costs. That makes the fee the better financial choice, even though night delivery still lost money overall.`,
       result:`Free delivery lifted night orders per customer by ${pct(lift.diff)}. The gap nearly disappeared by week eight.`,
       chart:{
         title:"Night orders per 1,000 customers",caption:"Each week after launch · all assigned customers",
@@ -107,8 +108,9 @@ const habitStudy = (() => {
     return {
       type:"Follow-up to the fee test",question:"Did ordering become a habit?",
       setup:"We followed the same 42,000 customers to see who ordered on more days and who came back at night. We counted each purchase date once. App visits weren’t recorded.",
-      verdict:"Customers came back. A lasting habit is uncertain.",
-      conclusion:`Among the ${int(e.customers)} buyers with four weeks of follow-up, <b>${pct(share("any_night"))}</b> ordered at night again within 28 days. Only <b>${pct(share("every_night_week"))}</b> did so in all four weeks.`,
+      verdict:"Most came back, but few ordered every week.",
+      conclusion:`Of ${int(e.customers)} buyers we could follow for a month, <b>${pct(share("any_night"))}</b> placed another night order. Only <b>${pct(share("every_night_week"))}</b> ordered at night in each of the next four weeks.`,
+      takeaway:"Free delivery encouraged some customers to order in more than one week. We’d need to follow them after the fee returns to see whether the habit lasts.",
       result:`Free delivery raised the share ordering at night in two or more weeks by ${m.difference.toFixed(2)} percentage points. Both groups ordered more often and spent less per basket.`,
       chart:{
         title:"Who came back at night?",caption:`Share of ${int(e.customers)} early night buyers · weeks after first night order`,
@@ -126,6 +128,128 @@ const habitStudy = (() => {
     };
   }
 
+  const clockIcon=icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
+  const basketIcon=icon('<path d="M3 9h18l-3 11H6L3 9zm3 0 4-6m8 6-4-6M10 13v3m4-3v3"/>');
+
+  function serviceReport(){
+    // Zippto v1.1, first night through 25 Oct. Cumulative returns exclude day zero.
+    const groups=habitData.service;
+    const labels=["On time","Late only","Refund only","Late + refund"];
+    const clean=groups[0], issues=groups.slice(1);
+    const total=issues.reduce((n,g)=>n+g.n,0);
+    const series=[clean.returned.map(v=>100*v/clean.n),
+      clean.returned.map((_,i)=>100*issues.reduce((sum,g)=>sum+g.returned[i],0)/total)];
+    return {
+      type:"Customer follow-up",question:"Did a late delivery or refund put people off?",
+      setup:`We tracked ${int(clean.n+total)} customers for 28 days after their first night order. A return means another delivered order at any hour.`,
+      verdict:"About 94 in 100 came back either way.",
+      conclusion:`Within 28 days, <b>${pct(series[1][3])}</b> ordered again after a delay or refund, compared with <b>${pct(series[0][3])}</b> after an on-time delivery without a refund. Customers in both groups averaged about three more orders.`,
+      takeaway:"We saw no clear drop in repeat orders after a delivery issue. People can still come back after a frustrating experience, so these numbers alone can’t tell us whether they were satisfied.",
+      result:`Customers with either issue averaged ${(issues.reduce((sum,g)=>sum+g.orders,0)/total).toFixed(2)} further orders, compared with ${(clean.orders/clean.n).toFixed(2)} for the on-time group.`,
+      chart:{
+        title:"Who ordered again?",caption:"Share who returned by the end of each week",
+        groups:["On time","Late or refunded"],initial:3,series,labels:["Week 1","Week 2","Week 3","Week 4"],
+        ticks:[50,60,70,80,90,100],format:pct,
+        finding:`The lines nearly overlap. “On time” excludes refunds. The other line combines all ${int(total)} customers who had either issue.`
+      },
+      table:evidenceTable("After the first night order","Next 28 days · includes customers with zero returns",
+        groups.map((g,i)=>[labels[i],[int(g.n),pct(100*g.returned[3]/g.n),(g.orders/g.n).toFixed(2)]]),
+        ["Buyers","Returned","Orders per buyer"]),
+      note:"Only 60 people had both issues. Their average is less reliable.",
+      method:"We used each buyer’s first night order from 28 September to 25 October. We excluded that calendar day and followed days 1–28 in IST. A delivery was late if it exceeded the promised minutes. Any refund linked to that order counted. Each customer appears in one group.\nDelivery issues were not randomly assigned. Similar return rates cannot tell us whether customers were satisfied."
+    };
+  }
+
+  function basketReport(){
+    // Customer-level AOV in rupees. Both periods use the same buyers in each arm.
+    const buyers=habitData.baskets;
+    const total=buyers[0].n+buyers[1].n;
+    const down=buyers[0].down+buyers[1].down;
+    const scale=Math.ceil(Math.max(...buyers.flatMap(g=>[g.before,g.after]))/100)*100;
+    const bars=buyers.map((g,i)=>`<div class="basket-pair series-${i}">
+      <b class="marker">${customerGroups[i]}</b>
+      ${["before","after"].map((period,j)=>`<div class="basket-line">
+        <span>${j?"After":"Before"}</span><div><i style="width:${100*g[period]/scale}%"></i></div>
+        <strong>${money(g[period])}</strong></div>`).join("")}</div>`).join("");
+    return {
+      type:"Same customers before and after",question:"Did night buyers spend more per order?",
+      setup:`We compared the same ${int(total)} night buyers across eight weeks before launch and eight weeks after. Each customer counted equally.`,
+      verdict:"Baskets got smaller in both groups.",
+      conclusion:`After launch, the same buyers spent <b>${pct(-changeAov(buyers[0]))} less per order</b> in the free group and <b>${pct(-changeAov(buyers[1]))} less</b> in the ₹25 group. Night baskets averaged about ₹475, below both groups’ earlier averages.`,
+      takeaway:"Smaller night orders helped bring down the overall average. Customers can still spend more each week by ordering more often, but Zippto shouldn’t count on bigger baskets to cover night costs.",
+      result:`${int(down)} of ${int(total)} buyers (${pct(100*down/total)}) spent less per order after launch.`,
+      graph:`<figure class="study-chart"><h3>Average basket per customer</h3>
+        <p class="chart-note">All delivered orders · day and night</p>${bars}
+        <figcaption>Each pair compares the same buyers before and after launch, including their daytime orders.</figcaption></figure>`,
+      table:evidenceTable("Whose baskets changed?","Each buyer compared with their own earlier average",[
+        ["Customers tracked",buyers.map(g=>int(g.n))],
+        ["Spent more per order",buyers.map(g=>pct(100*g.up/g.n))],
+        ["Spent less per order",buyers.map(g=>pct(100*g.down/g.n))],
+        ["Night-only average",buyers.map(g=>money(g.night))]
+      ]),
+      note:"This comparison includes only customers who used night delivery and also ordered before launch.",
+      method:"For each buyer, we divided basket value by delivered orders in each period, then averaged those individual values. The percentages compare group averages. The table counts each person’s own change.\nBuyers chose whether to try night delivery. These changes alone cannot tell us whether free delivery caused smaller orders."
+    };
+  }
+
+  function changeAov(g){return 100*(g.after/g.before-1)}
+
+  const dayIcon=icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>');
+  const dayPercent=value=>(value>0?"+":"")+pct(value);
+
+  function daytimeStudy(){
+    const launch=arms.map(a=>a.calendar),first=arms.map(a=>a.event);
+    // Use a single symmetric percentage scale for both measures and both windows.
+    const scale=Math.ceil(Math.max(...[...launch,...first].flatMap(g=>
+      ["day_orders","day_aov"].map(k=>Math.abs(change(g,k))))))||1;
+    function graph(groups,key,title,format){
+      return `<figure class="day-graph"><figcaption>${title}</figcaption>
+        <div class="day-axis"><span>Night fee</span><span>Before → after</span><span>Change</span></div>
+        ${groups.map((g,i)=>{
+          const delta=change(g,key);
+          const width=50*Math.abs(delta)/scale;
+          return `<div class="day-row series-${i}">
+            <span class="marker">${customerGroups[i]}</span>
+            <span class="day-values">${format(g.before[key])} → <b>${format(g.after[key])}</b></span>
+            <div class="day-delta">
+              <div class="day-track" aria-hidden="true"><i style="left:${delta<0?50-width:50}%;width:${width}%"></i></div>
+              <b>${dayPercent(delta)}</b>
+            </div>
+          </div>`;
+        }).join("")}</figure>`;
+    }
+    function windowPanel(label,title,description,groups,finding){
+      return `<article class="day-panel">
+        <div class="day-heading"><h2><span>${label}</span>${title}</h2>
+          <div>${int(groups[0].customers)} free · ${int(groups[1].customers)} paid</div>
+        </div>
+        <p class="day-context">${description}</p>
+        <div class="day-plots">
+          ${graph(groups,"day_orders","Daytime orders",int)}
+          ${graph(groups,"day_aov","Average order value",money)}
+        </div>
+        <p class="day-result"><b>What happened</b> ${finding}</p>
+      </article>`;
+    }
+    const diff=g=>int(Math.abs(g.after.day_orders-g.before.day_orders));
+    const total=groups=>int(groups[0].customers+groups[1].customers);
+    return {
+      type:"Daytime orders only · 4 AM to midnight IST",
+      question:"Did night buyers order more during the day?",
+      setup:"We followed customers who tried night delivery. We compared their daytime orders and average basket value before and after two milestones. Free and ₹25 refer to their night delivery fee.",
+      verdict:"Little change overall.",
+      conclusion:`The clearest increase was in the free group. Daytime orders rose <b>${pct(change(first[0],"day_orders"))}</b> in the month after their first night order, but their average basket got smaller.`,
+      takeaway:"Customers chose to try night delivery. We can’t tell whether free delivery caused the increase.",
+      panels:windowPanel("5.1","Before and after launch",
+        `We compared the same ${total(launch)} night buyers over two eight-week periods, 3 Aug–27 Sep and 28 Sep–22 Nov 2026.`,
+        launch,`The free group placed ${diff(launch[0])} more daytime orders and the paid group placed ${diff(launch[1])} fewer. Both averaged about ₹575 per order after launch.`)+
+        windowPanel("5.2","Before and after the first night order",
+        `For ${total(first)} buyers with complete records, we compared 28 days on each side of their first night order. We left out that entire date.`,
+        first,`The free group placed ${diff(first[0])} more daytime orders and the paid group placed ${diff(first[1])} fewer. Average order value fell in both groups.`),
+      method:`Only delivered orders placed from 04:00 through 23:59 IST count. Night orders identify the buyers and their first night purchase. They never enter the daytime totals or average order values. Each customer stays in the same group on both sides of a comparison, including weeks with zero orders.\n5.1 includes everyone who ordered at night during the launch period. For 5.2, the first night order had to be on or before 25 October 2026 to allow 28 full days of follow-up. Some of the 28 days before that first order may be after launch. Compare each group with itself because the windows and group sizes differ.\nAverage order value is daytime GMV divided by daytime deliveries. Changes use unrounded values. Each bar starts at zero in the centre, with decreases to the left and increases to the right. All four charts share a scale from −${scale}% to +${scale}%.`
+    };
+  }
+
   function showReport(study){
     $("study-view").innerHTML=`<div class="study-intro">
       <div class="study-setup">
@@ -136,31 +260,35 @@ const habitStudy = (() => {
       <div class="study-conclusion">
         <span class="kicker">Conclusion</span><h2>${study.verdict}</h2>
         <p>${study.conclusion}</p>
+        <p class="study-takeaway">${study.takeaway}</p>
       </div>
     </div>
-    <article class="study-results">
+    ${study.panels||`<article class="study-results">
       <div class="result-title"><h2>What happened</h2><p>${study.result}</p></div>
-      <div class="study-columns">${trend(study.chart)}<div>${study.table}<p class="table-note">${study.note}</p></div></div>
-    </article>
+      <div class="study-columns">${study.graph||trend(study.chart)}<div>${study.table}<p class="table-note">${study.note}</p></div></div>
+    </article>`}
     <details class="study-method"><summary>How we measured this</summary>
-      <p>Before launch covers 3 August–27 September 2026. After launch covers 28 September–22 November 2026. Night orders were placed from midnight to 4 AM IST. Average basket is total GMV divided by delivered orders.</p>
+      ${study.panels?"":`<p>Before launch covers 3 August–27 September 2026. After launch covers 28 September–22 November 2026. Night orders were placed from midnight to 4 AM IST. Average basket is total GMV divided by delivered orders.</p>`}
       ${study.method.split("\n").map(p=>`<p>${p}</p>`).join("")}
     </details>`;
+    if(!study.chart)return;
     const buttons=$("study-view").querySelectorAll(".inspect-point");
-    const {labels,series,format}=study.chart;
+    const {labels,series,format,groups=customerGroups}=study.chart;
     function inspect(index){
       buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
       $("study-view").querySelector(".week-readout").innerHTML=`<b>${labels[index]}</b>${series.map((line,i)=>
-        `<span class="series-${i} marker">${customerGroups[i]} <b>${format(line[index])}</b></span>`).join("")}`;
+        `<span class="series-${i} marker">${groups[i]} <b>${format(line[index])}</b></span>`).join("")}`;
     }
     buttons.forEach((b,i)=>{
       b.onmouseenter=b.onfocus=b.onclick=()=>inspect(i);
     });
-    inspect(0);
+    inspect(study.chart.initial??0);
   }
 
   function render(){
-    const studies=[["Delivery fees",feeIcon,feeStudy],["Repeat orders",repeatIcon,habitReport]];
+    const studies=[["Delivery fees",feeIcon,feeStudy],["Repeat orders",repeatIcon,habitReport],
+      ["Delivery issues",clockIcon,serviceReport],["Basket value",basketIcon,basketReport],
+      ["Day orders",dayIcon,daytimeStudy]];
     const root=$("test");
     root.innerHTML=`<div class="experiment-brief">
       <div class="study-head"><div class="study-menu" role="group" aria-label="Choose experiment">
@@ -173,11 +301,13 @@ const habitStudy = (() => {
     const groups=comparison(data);
     function select(index){
       buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
-      showReport(studies[index][2](groups));
+      const report=studies[index][2](groups);
+      root.querySelector(".study-dates").hidden=Boolean(report.panels);
+      showReport(report);
     }
     buttons.forEach((b,i)=>b.onclick=()=>select(i));
     const requested=document.body.dataset.study||new URLSearchParams(location.search).get("study");
-    select(requested==="2"?1:0);
+    select(Number.isInteger(+requested)&&studies[+requested-1]?+requested-1:0);
   }
 
   function explore(window="calendar",arm="both"){
@@ -197,6 +327,14 @@ const habitStudy = (() => {
   }
 
   function answer(q){
+    if(/experiment\s*0?5\b/.test(q)){
+      const line=key=>arms.map((a,i)=>{
+        const {before,after}=a[key];
+        return names[i]+": "+int(before.day_orders)+" → "+int(after.day_orders)+" daytime orders, average basket "+money(before.day_aov)+" → "+money(after.day_aov)+".";
+      }).join("\n");
+      return {kind:"Observed",window:"calendar",label:"Daytime comparisons",path:"output/Experiment_5_Daytime_Orders_AOV.csv",
+        body:"5.1 · Eight weeks before and after launch\n"+line("calendar")+"\n\n5.2 · 28 days before and after each buyer’s first night order, excluding that date\n"+line("event")+"\nThese comparisons cannot establish causation."};
+    }
     if(/experiment\s*0?2\b/.test(q)){
       const results=comparison(data).map((g,i)=>{
         const pair=key=>g.before[key].toFixed(2)+" → "+g.after[key].toFixed(2);

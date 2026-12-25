@@ -4,6 +4,7 @@ import io
 import json
 import unittest
 from collections import defaultdict
+from decimal import Decimal
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zipfile import ZipFile
@@ -27,21 +28,28 @@ class WeeklyReturns(unittest.TestCase):
                 t = datetime.fromisoformat(ts.rstrip("Z"))
                 if ts.endswith("Z"):
                     t += timedelta(minutes=330)
-                deliveries[r["order_id"]] = r["customer_id"], t.date(), t.hour < 4
+                deliveries[r["order_id"]] = r["customer_id"], t.date(), t.hour < 4, int(Decimal(r["gmv"])*100)
         self.assertEqual(len(deliveries), 316981)
         first = {}
-        for user, day, night in deliveries.values():
+        for user, day, night, _ in deliveries.values():
             if night:
                 first[user] = min(day, first.get(user, day))
 
         calendar = defaultdict(list)
         event = defaultdict(list)
-        for user, day, night in deliveries.values():
+        daytime = defaultdict(list)
+        for user, day, night, paise in deliveries.values():
             if user not in first:
                 continue
             calendar[1+(day-date(2026,8,3)).days//7].append((user,day,night))
             delta = (day-first[user]).days
+            if not night:
+                side = "before" if day < date(2026,9,28) else "after"
+                daytime[assignment[user], "calendar", side].append(paise)
             if first[user] <= date(2026,10,25) and 1 <= abs(delta) <= 28:
+                if not night:
+                    side = "before" if delta < 0 else "after"
+                    daytime[assignment[user], "event", side].append(paise)
                 week = (1 if delta>0 else -1)*((abs(delta)+6)//7)
                 event[week].append((user,day,night))
 
@@ -67,6 +75,10 @@ class WeeklyReturns(unittest.TestCase):
             self.assertEqual(study["event"]["customers"],
                              sum(first[u] <= date(2026,10,25) for u in members.intersection(first)))
             for key, groups in [("calendar", calendar), ("event", event)]:
+                for side in ("before", "after"):
+                    amounts = daytime[arm, key, side]
+                    self.assertEqual(study[key][side]["day_orders"], len(amounts))
+                    self.assertAlmostEqual(study[key][side]["day_aov"], sum(amounts)/len(amounts)/100)
                 for row in study[key]["rows"]:
                     subset = [(u,n) for u,d,n in groups[row["week"]] if u in members]
                     self.assertEqual(row["orders"], len(subset))

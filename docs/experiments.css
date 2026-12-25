@@ -1,7 +1,8 @@
 /* Experiment summaries share a two-column layout and a single chart legend. */
 .experiment-brief {max-width:1120px;margin:0 auto;--free:#00766b;--paid:#a04c1b}
 .study-head,.study-menu,.study-menu button,.study-dates,.week-readout,.marker {display:flex;align-items:center}
-.study-head {justify-content:space-between;gap:18px}
+.study-head {justify-content:space-between;gap:10px;flex-wrap:wrap}
+.study-menu {width:100%}
 .study-menu {background:#e2edea;border-radius:13px;padding:4px;gap:3px}
 .study-menu button {flex:1;justify-content:flex-start;gap:10px;text-align:left;padding:9px 18px;border-radius:10px;color:#435e66;background:transparent;font-size:15px;line-height:1.3;white-space:nowrap}
 .study-menu button small {display:block;font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:2px}
@@ -20,6 +21,7 @@
 .study-conclusion .kicker {color:#88e7cf}
 .study-conclusion h2 {font-size:clamp(20px,1.85vw,25px);line-height:1.22;color:white;letter-spacing:-.6px;margin:5px 0 8px;text-wrap:balance}
 .study-conclusion p {font-size:14px}
+.study-conclusion .study-takeaway {margin-top:10px;padding-top:10px;border-top:1px solid #ffffff30}
 .study-conclusion b {color:#96f5d7}
 #test .study-results {padding:0;margin:0;overflow:hidden;border-radius:16px}
 .result-title {padding:18px 24px 16px;border-bottom:1px solid var(--line)}
@@ -50,6 +52,13 @@ button.inspect-point[aria-pressed=true]:after {content:"";position:absolute;top:
 .marker.series-1:before {border-radius:1px}
 .study-chart figcaption,.study-columns .table-note {font-size:13px;line-height:1.5;margin-top:13px;color:var(--muted)}
 .study-chart b {color:var(--ink)}
+.basket-pair {margin-top:18px}
+.basket-pair .marker {color:var(--series);font-size:14px}
+.basket-line {display:grid;grid-template-columns:46px 1fr 70px;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--muted)}
+.basket-line strong {text-align:right;color:var(--ink)}
+.basket-line div {background:#edf2f1;border-radius:4px}
+.basket-line i {display:block;height:14px;background:var(--series);border-radius:4px}
+.basket-line:first-of-type i {opacity:.45}
 .study-table table {white-space:normal;margin-top:14px;font-size:14px}
 .study-table td,.study-table th {padding:11px 6px}
 .study-table th:first-child {padding-left:0}
@@ -73,6 +82,10 @@ button.inspect-point[aria-pressed=true]:after {content:"";position:absolute;top:
  .study-table table {font-size:12px}
  .study-table td,.study-table th {padding:10px 4px}
  .study-conclusion {padding:18px}
+}
+@media(max-width:900px){
+ .study-menu {display:grid;grid-template-columns:1fr 1fr}
+ .study-menu button {min-width:0}
 }
 @media(max-width:780px){
  .experiment-brief {max-width:600px}
@@ -108,4 +121,57 @@ button.inspect-point[aria-pressed=true]:after {content:"";position:absolute;top:
  .marker {gap:4px}
  .marker:before {height:7px;width:7px}
  .study-chart,.study-columns>div {padding-inline:12px}
+}
+@media(max-width:350px){
+ .study-menu svg {display:none}
+ .study-table table,.study-table thead th {font-size:10px}
+}
+
+/* Experiment 5 shares a single change scale across its two time windows. */
+#test .day-panel {margin:14px 0 0;padding:18px 22px;border-radius:15px}
+.day-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.day-heading h2 {display:flex;align-items:baseline;gap:10px;font-size:19px;line-height:1.3}
+.day-heading h2 span {background:#e2f4ed;padding:4px 9px;border-radius:7px;color:var(--accent);font-size:15px}
+.day-heading div,.day-panel .day-context {font-size:13px;color:var(--muted)}
+.day-panel .day-context {margin-top:6px}
+.day-plots {display:grid;grid-template-columns:1fr 1fr;margin:16px 0;gap:24px}
+.day-graph {margin:0;min-width:0}
+.day-graph+.day-graph {border-left:1px solid var(--line);padding-left:24px}
+.day-graph figcaption {font-weight:650;font-size:16px;letter-spacing:-.25px}
+.day-axis,.day-row {display:grid;grid-template-columns:76px 155px 1fr;align-items:center;gap:8px}
+.day-axis {font-size:12px;color:var(--muted);margin:8px 0 4px}
+.day-row {font-size:14px;padding:6px 0;border-top:1px solid #e9efed}
+.day-row .marker {font-weight:600}
+.day-values {white-space:nowrap}
+.day-delta {display:grid;align-items:center;grid-template-columns:1fr 62px;gap:6px;text-align:right}
+.day-track {background:#eff3f3;height:12px;border-radius:3px;position:relative}
+.day-track:after {content:"";position:absolute;left:50%;top:-3px;height:18px;border-left:1px solid #617981}
+.day-track i {position:absolute;top:0;height:100%;background:var(--series);border-radius:2px}
+.day-panel .day-result {padding:10px 13px;border-radius:8px;font-size:14px;background:#f2f7f6}
+.day-result b {color:var(--accent);margin-right:6px}
+@media(max-width:1050px){
+ .study-menu button {padding:9px 10px;gap:6px;font-size:14px}
+ .day-axis,.day-row {grid-template-columns:67px 141px 1fr;gap:6px;font-size:13px}
+ .day-graph+.day-graph {padding-left:15px}
+ .day-plots {gap:15px}
+}
+@media(max-width:900px){
+ .study-menu button:last-child:nth-child(odd) {grid-column:1/-1;justify-content:center}
+ .day-row,.day-axis {grid-template-columns:65px 130px 1fr;font-size:12px}
+ .day-delta {grid-template-columns:1fr 48px}
+}
+@media(max-width:780px){
+ #test .day-panel {padding:16px}
+ .day-heading h2 {font-size:17px}
+ .day-plots {grid-template-columns:1fr;gap:14px}
+ .day-graph+.day-graph {padding-left:0;border-left:0;border-top:1px solid var(--line);padding-top:12px}
+ .day-panel .day-result {font-size:13px}
+ .day-result b {display:block}
+}
+@media(max-width:480px){
+ .day-axis,.day-row {grid-template-columns:1fr auto;font-size:13px}
+ .day-axis span:last-child {display:none}
+ .day-delta {grid-column:1/-1;grid-template-columns:1fr 56px;gap:10px}
+ .day-track {height:9px}
+ .day-track:after {height:15px}
 }
