@@ -16,10 +16,33 @@ const habitStudy = (() => {
       const customers=i?metrics.checks.control_n:metrics.checks.free_n;
       function period(time){
         const [orders,gmv,,,,,,contribution]=metrics.cube["All|"+time+"|all|"+arm];
-        return {frequency:orders/customers/8,basket:gmv/orders,contribution:contribution/customers};
+        // Weeks do not overlap, so their distinct customer-day counts are additive.
+        const first=time==="pre"?0:8;
+        const days=habitData.arms[arm].assigned.rows.slice(first,first+8)
+          .reduce((sum,r)=>sum+r.ordering_days_per_customer,0);
+        return {days,orders:orders/customers,frequency:orders/customers/8,
+          basket:gmv/orders,contribution:contribution/customers};
       }
       return {customers,before:period("pre"),after:period("post")};
     });
+  }
+
+  function comparisonBars(groups,key,format){
+    const max=Math.max(...groups.flatMap(g=>[g.before[key],g.after[key]]));
+    function row(group,index){
+      return `<div class="order-pair">
+        <div class="order-label"><b>${index?"₹25 fee":"Free"}</b>
+          <span>+${(100*(group.after[key]/group.before[key]-1)).toFixed(1)}%</span>
+        </div>
+        <div>${["before","after"].map(period=>{
+          const value=group[period][key];
+          return `<div class="order-line ${period}"><span class="period">${period==="before"?"Before":"After"}</span>
+            <div><i style="width:${100*value/max}%"></i></div>
+            <strong>${format(value)}</strong></div>`;
+        }).join("")}</div>
+      </div>`;
+    }
+    return groups.map(row).join("");
   }
 
   function deliveryReport(metrics){
@@ -27,28 +50,12 @@ const habitStudy = (() => {
     const [a,b]=groups;
     const gap=b.after.contribution-a.after.contribution;
     const rupees=value=>"₹"+int(value);
-    const max=Math.max(...groups.flatMap(g=>[g.before.frequency,g.after.frequency]));
-    function row(group,index){
-      return `<div class="order-pair">
-        <div class="order-label"><b>${index?"₹25 fee":"Free"}</b>
-          <span>+${(100*(group.after.frequency/group.before.frequency-1)).toFixed(1)}%</span>
-        </div>
-        <div>${["before","after"].map(period=>{
-          const value=group[period].frequency;
-          return `<div class="order-line ${period}"><span class="period">${period==="before"?"Before":"After"}</span>
-            <div><i style="width:${100*value/max}%"></i></div>
-            <strong>${(value*100).toFixed(1)}</strong></div>`;
-        }).join("")}</div>
-      </div>`;
-    }
-    return `<article class="experiment-brief">
-      <span class="kicker">EXPERIMENT 1 &nbsp; / &nbsp; ${int(a.customers+b.customers)} CUSTOMERS</span>
-      <h1>Was free night delivery worth it?</h1>
-      <p>Zippto randomly assigned customers to free or ₹25 night delivery.</p>
+    return `<h1>Was free night delivery worth it?</h1>
+      <p>Zippto randomly assigned ${int(a.customers+b.customers)} customers to free or ₹25 night delivery.</p>
       <figure>
         <figcaption>Weekly orders per 100 customers</figcaption>
         <span class="chart-scope">Day + night · 8 weeks before and after launch</span>
-        ${groups.map(row).join("")}
+        ${comparisonBars(groups,"frequency",v=>(v*100).toFixed(1))}
       </figure>
       <div class="order-facts">
         <div>
@@ -65,12 +72,49 @@ const habitStudy = (() => {
       <div class="experiment-decision">
         <h2>Keep the ₹25 fee.</h2>
         <p>The extra orders didn’t cover the lost fees. Zippto kept <b>${money(gap)} more per customer</b> with paid delivery, before shared store costs.</p>
-      </div>
-    </article>`;
+      </div>`;
   }
 
+  function activityReport(metrics){
+    const groups=comparison(metrics);
+    const repeat=habitData.effects.multiple_weeks;
+    const changes=(field,format)=>groups.map((g,i)=>
+      `<div><span>${i?"₹25 fee":"Free"}</span><b>${format(g.before[field])} → ${format(g.after[field])}</b></div>`).join("");
+    return `<h1>Did ordering become a habit?</h1>
+      <p>Same ${int(groups[0].customers+groups[1].customers)} customers as Experiment 1. We counted purchase days. App visits weren’t tracked.</p>
+      <figure>
+        <figcaption>Days with a purchase per customer</figcaption>
+        <span class="chart-scope">Day + night · 8 weeks before and after launch</span>
+        ${comparisonBars(groups,"days",v=>v.toFixed(2))}
+      </figure>
+      <div class="order-facts">
+        <div><h2>Orders per user</h2><span>Before → after launch</span>
+          ${changes("orders",v=>v.toFixed(2))}</div>
+        <div><h2>Average basket</h2><span>Before → after launch</span>
+          ${changes("basket",v=>"₹"+int(v))}</div>
+      </div>
+      <div class="experiment-decision">
+        <h2>More orders, smaller baskets.</h2>
+        <p><b>${pct(repeat.free)} of the free group</b> ordered at night in 2+ weeks, versus <b>${pct(repeat.control)} with the fee</b>. A lasting habit is still unproven.</p>
+      </div>`;
+  }
+
+  const studies=[deliveryReport,activityReport];
   function render(){
-    $("test").innerHTML=deliveryReport(data);
+    const root=$("test");
+    root.innerHTML=`<article class="experiment-brief">
+      <div class="study-menu" role="group" aria-label="Choose experiment">
+        ${studies.map((_,i)=>`<button type="button" aria-controls="study-view">Experiment ${i+1}</button>`).join("")}
+      </div><div id="study-view" aria-live="polite"></div>
+    </article>`;
+    const buttons=root.querySelectorAll(".study-menu button");
+    function select(index){
+      buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
+      $("study-view").innerHTML=studies[index](data);
+    }
+    buttons.forEach((b,i)=>b.onclick=()=>select(i));
+    const requested=document.body.dataset.study||new URLSearchParams(location.search).get("study");
+    select(requested==="2"?1:0);
   }
 
   function explore(window="calendar",arm="both"){
@@ -90,6 +134,15 @@ const habitStudy = (() => {
   }
 
   function answer(q){
+    if(/experiment\s*0?2\b/.test(q)){
+      const results=comparison(data).map((g,i)=>{
+        const pair=key=>g.before[key].toFixed(2)+" → "+g.after[key].toFixed(2);
+        return names[i]+" · "+pair("days")+" purchase days and "+pair("orders")+" orders per person. Average basket "+money(g.before.basket)+" → "+money(g.after.basket)+".";
+      });
+      return {kind:"Observed",window:"calendar",label:"Weekly data by fee",path:"results/habit_by_fee.csv",
+        body:results.join("\n")+"\nEach period spans eight weeks. We can measure purchases, but the data cannot show app visits or a lasting habit.",
+        tips:["Was free night delivery worth it?"]};
+    }
     if(/experiment ?0?1\b|was free (?:night )?delivery worth/.test(q)&&!/first night|weekly returns/.test(q)){
       const [a,b]=comparison(data);
       return {kind:"Observed",window:"calendar",label:"Order and cost totals",path:"docs/metrics.json",

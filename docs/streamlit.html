@@ -14,8 +14,9 @@ await Promise.all(["streamlit_app.py","index.html","trends.js","habit-data.js","
   files[file]=await res.text()
 }));
 if(["#forecast","#chat","#experiment"].includes(location.hash)){
-  files["index.html"]=files["index.html"].replace("<body>",'<body data-start="'+location.hash.slice(1)+'">');
-  document.querySelector("#notice a").href="./"+location.hash;
+  const study=new URLSearchParams(location.search).get("study")==="2"?"2":"1";
+  files["index.html"]=files["index.html"].replace("<body>",'<body data-study="'+study+'" data-start="'+location.hash.slice(1)+'">');
+  document.querySelector("#notice a").href=(study==="2"?"./?study=2":"./")+location.hash;
 }
 mount({entrypoint:"streamlit_app.py",files},document.getElementById("root"));
 </script></body></html>

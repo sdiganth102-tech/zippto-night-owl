@@ -4,7 +4,10 @@
   padding:clamp(18px,3vw,30px);
   border-radius:18px;
 }
-.experiment-brief h1 {margin:6px 0 10px}
+.study-menu {display:inline-flex;background:#edf3f2;border-radius:9px;padding:3px;gap:3px}
+.study-menu button {padding:7px 15px;font-size:14px;background:transparent;color:var(--muted)}
+.study-menu button[aria-pressed=true] {background:var(--accent);color:white}
+.experiment-brief h1 {margin:14px 0 8px}
 .experiment-brief p {margin:0;max-width:68ch;color:var(--muted)}
 .experiment-brief figure {margin:18px 0;padding-top:14px;border-top:1px solid var(--line)}
 .experiment-brief figcaption {font-size:17px;font-weight:700;letter-spacing:-.3px}
@@ -31,6 +34,8 @@
 .experiment-decision b {color:#94f0d6}
 #f-history .title {flex-wrap:wrap}
 @media(max-width:620px){
+  .study-menu button {padding:5px 10px;font-size:13px}
+  .experiment-brief h1 {margin:10px 0 6px}
   #test .experiment-brief {margin:0;padding:16px}
   .experiment-brief h1 {font-size:clamp(18px,5.75vw,23px);letter-spacing:-.8px}
   .experiment-brief figure {margin:12px 0;padding-top:10px}
