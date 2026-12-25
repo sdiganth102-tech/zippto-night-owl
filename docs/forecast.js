@@ -1,5 +1,154 @@
+// All-city daytime history and a separate continuation scenario for both bands.
+function dayWindow(data,band,start,weeks){
+  const r={orders:0,gmv:0,refund:0,variable:0,fixed:0};
+  for(let w=start;w<start+weeks;w++){
+    const [orders,gmv,,,,,refund,variable,fixed]=data.cube[`All|${w}|${band}|both`];
+    r.orders+=orders; r.gmv+=gmv; r.refund+=refund;
+    r.variable+=variable; r.fixed+=fixed;
+  }
+  r.aov=r.gmv/r.orders;
+  return r;
+}
+
+function continuation(data,band,weeks,trend){
+  const base=dayWindow(data,band,13,4),prior=dayWindow(data,band,9,4);
+  const rate=data.outlookBasis.goodsRate;
+  const discounted=base.gmv-data.outlookBasis.discounts[band];
+  const baseGross=discounted*rate;
+  const otherPerOrder=(base.variable-baseGross)/base.orders;
+  const ordersFactor=trend?base.orders/prior.orders:1;
+  const basketFactor=trend?base.aov/prior.aov:1;
+  const result={orders:0,gmv:0,net:0,gross:0,cm:0};
+  for(let t=1;t<=weeks;t++){
+    const block=Math.ceil(t/4);
+    const n=base.orders/4*ordersFactor**block;
+    const gmv=n*base.aov*basketFactor**block;
+    const gross=gmv*baseGross/base.gmv;
+    result.orders+=n;
+    result.gmv+=gmv;
+    result.net+=gmv*(1-base.refund/base.gmv);
+    result.gross+=gross;
+    result.cm+=gross+otherPerOrder*n-base.fixed/4;
+  }
+  return result;
+}
+
+function mountDayOutlook(root,data){
+  let span=4,horizon=4,trend=false;
+  const delta=(a,b)=>100*(b/a-1);
+  const signed=n=>(n>0?"+":"")+pct(n);
+  const cash=n=>(n<0?"−":"")+"₹"+(Math.abs(n)/100000).toFixed(2)+"L";
+  const day=w=>dayWindow(data,"day",w,1);
+  const get=s=>root.querySelector(s);
+  const dateLabel=(w,end=false)=>new Date(Date.UTC(2026,7,3+(w-1)*7+(end?6:0)))
+    .toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"}).replace("Sept","Sep");
+  root.innerHTML=`
+    <div class="day-top">
+      <div><h2>Did daytime orders change after launch?</h2>
+      <p class="note">All four cities · 4 AM to midnight IST · delivered orders only</p></div>
+      <div class="choices" role="group" aria-label="Time on each side of launch">
+        <button data-span="4">28 days each side</button><button data-span="8">8 weeks each side</button>
+      </div>
+    </div>
+    <div class="day-dates"></div>
+    <div class="day-panels"></div>
+    <article class="day-projection">
+      <div class="day-top">
+        <div><h2>What if the current pace continues?</h2>
+          <p class="note">Based on 26 Oct – 22 Nov, the latest 28 days in the data.</p></div>
+        <label>Forecast period<select id="day-horizon">
+          <option value="4">Next 28 days</option><option value="13">Next 13 weeks</option><option value="26">Next 26 weeks</option>
+        </select></label>
+      </div>
+      <div class="choices" role="group" aria-label="Continuation scenario">
+        <button data-pace="flat">Same pace</button>
+        <button data-pace="trend">Repeat recent growth or decline</button>
+      </div>
+      <div class="day-projected" aria-live="polite"></div>
+      <p class="day-limit"><b>Net profit margin, EBITDA and PAT are unavailable.</b> The files don’t include full operating expenses, depreciation, interest or taxes. Contribution shows what remains before those costs.</p>
+      <details><summary>How the forecast works</summary>
+        <p>The two charts compare equal windows around the launch on 28 September. The forecast always starts on 23 November. The history switch changes the charts only.</p>
+        <p>Same pace repeats the last four weeks’ average orders and basket value. The trend option compares the last four weeks with the previous four and repeats each change every 28 days, separately for day and night. It holds discount and refund shares, fees and delivery costs per order, and the weekly store schedule fixed. A partial block counts only the projected weeks.</p>
+        <p>Net GMV is basket value less refunds. Goods gross profit is ${pct(data.outlookBasis.goodsRate*100)} of basket value after discounts. Following Zippto’s cost sheet, contribution adds collected fees to goods gross profit, then deducts rider, packaging and night store costs. Refunds reduce net GMV and are excluded from the cost sheet’s contribution formula. Contribution rate divides contribution by gross basket value (GMV).</p>
+      </details>
+    </article>`;
+
+  function plot(rows,key,title,format,before,after){
+    const values=rows.map(r=>r[key]);
+    const step=key==="orders"?200:4;
+    const low=Math.floor((Math.min(...values)-step*.1)/step)*step;
+    const high=Math.ceil((Math.max(...values)+step*.1)/step)*step;
+    const gap=444/rows.length;
+    const x=i=>58+gap*(i+.5);
+    const y=v=>159-137*(v-low)/(high-low);
+    const ticks=Array.from({length:(high-low)/step+1},(_,i)=>low+i*step);
+    const diff=delta(before[key],after[key]);
+    const lines=[0,1].map(side=>{
+      const series=values.slice(side*span,(side+1)*span);
+      const points=series.map((v,i)=>[x(i+side*span),y(v)]);
+      return `<g class="day-side-${side}"><polyline points="${points.map(p=>p.join(",")).join(" ")}"/>
+        ${points.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="4.5"/>`).join("")}</g>`;
+    }).join("");
+    return `<article>
+      <h3>${title}</h3>
+      <div class="day-values"><strong>${format(before[key])}</strong> → <strong>${format(after[key])}</strong>
+        <b class="${diff>=0?"pos":"neg"}">${signed(diff)}</b></div>
+      <div class="day-plot"><svg viewBox="0 0 514 191" role="img" aria-label="${title} before and after launch">
+        ${ticks.map(t=>`<path d="M58 ${y(t)}H502"/><text x="49" y="${y(t)+4}" text-anchor="end">${int(t)}</text>`).join("")}
+        <path class="day-divider" d="M280 9V165"/>
+        ${rows.map((r,i)=>`<text x="${x(i)}" y="181" text-anchor="middle">W${r.week}</text>`).join("")}
+        ${lines}</svg>
+        ${rows.map((r,i)=>`<button data-dweek="${i}" aria-label="Week ${r.week}, ${dateLabel(r.week)}, ${format(r[key])}" style="left:${100*x(i)/514}%;width:${gap*100/514}%"></button>`).join("")}
+      </div>
+      <div class="day-readout" data-field="${key}"></div>
+    </article>`;
+  }
+
+  function history(){
+    const before=dayWindow(data,"day",9-span,span),after=dayWindow(data,"day",9,span);
+    const rows=Array.from({length:2*span},(_,i)=>({week:9-span+i,...day(9-span+i)}));
+    root.querySelectorAll("[data-span]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.span===span));
+    get(".day-dates").innerHTML=`<b>Before · ${dateLabel(9-span)} – 27 Sep</b>
+      <b>After · 28 Sep – ${dateLabel(8+span,true)}</b><span>Select a week on either chart</span>`;
+    get(".day-panels").innerHTML=
+      plot(rows,"orders","Day orders",int,before,after)+plot(rows,"aov","Average order value",money,before,after);
+    const points=root.querySelectorAll("[data-dweek]");
+    function focus(i){
+      const row=rows[i];
+      points.forEach(p=>p.setAttribute("aria-pressed",+p.dataset.dweek===i));
+      root.querySelectorAll(".day-readout").forEach(box=>{
+        const label=box.dataset.field==="orders"?int(row.orders)+" orders":money(row.aov);
+        box.innerHTML=`<span>W${row.week} · ${dateLabel(row.week)} – ${dateLabel(row.week,true)}</span><b>${label}</b>`;
+      });
+    }
+    points.forEach(p=>p.onclick=p.onfocus=p.onmouseenter=()=>focus(+p.dataset.dweek));
+    focus(span);
+  }
+
+  function project(){
+    const d=continuation(data,"day",horizon,trend),n=continuation(data,"night",horizon,trend);
+    const all=Object.fromEntries(Object.keys(d).map(k=>[k,d[k]+n[k]]));
+    const values=[d,n,all];
+    const row=(name,getter)=>[name,...values.map(getter)];
+    const rate=(key)=>signed(delta(dayWindow(data,"day",9,4)[key],dayWindow(data,"day",13,4)[key]));
+    const assumption=trend?`Every 28 days, daytime orders change by ${rate("orders")} and basket value by ${rate("aov")}. Night demand and basket value follow their own recent changes.`:
+      "Weekly orders, basket values and costs stay at their latest four-week averages.";
+    root.querySelectorAll("[data-pace]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.pace===(trend?"trend":"flat")));
+    get(".day-projected").innerHTML=`<p class="note">23 Nov 2026 – ${Scenario.label(horizon,true)} · ${assumption}</p>
+      <div class="summary">Daytime contribution of <b>${cash(d.cm)}</b> ${n.cm<0?"falls to":"rises to"} <b>${cash(all.cm)}</b> after including nights. Goods gross margin stays at <b>${100*data.outlookBasis.goodsRate}%</b> of discounted sales.</div>
+      <div class="scroll">${tab(["Projected · ₹ lakh","Day","Night","Combined"],[
+        row("Orders",r=>int(r.orders)),row("Average basket",r=>money(r.gmv/r.orders)),
+        row("Net GMV",r=>cash(r.net)),row("Goods gross profit",r=>cash(r.gross)),
+        row("Contribution",r=>cash(r.cm)),row("Contribution / GMV",r=>pct(100*r.cm/r.gmv))])}</div>`;
+  }
+  root.querySelectorAll("[data-span]").forEach(b=>b.onclick=()=>{span=+b.dataset.span;history()});
+  root.querySelectorAll("[data-pace]").forEach(b=>b.onclick=()=>{trend=b.dataset.pace==="trend";project()});
+  get("#day-horizon").onchange=e=>{horizon=+e.target.value;project()};
+  history();project();
+}
+
 /* A shared, local scenario model drives both chat entry points and the charts. */
-function createForecast(data) {
+function createForecast(data,{chatOnly=false}={}) {
   const S=Scenario;
   const defaults=city=>S.baseline(data,city);
   let state=defaults("All"), more=[], chartMode="cm", focus=4, lastChat=false, chosen="waiver";
@@ -24,6 +173,11 @@ function createForecast(data) {
     return sim.breakevenGrowth>0?`To cover costs in week 4, underlying demand would need to grow ${pct(sim.breakevenGrowth)} per week.`:
       "At flat underlying demand, week 4 would cover store costs.";
   }
+  const proxy=defaults("All").retention;
+  const rates=()=>[...new Set([8,10,state.cut,...more].filter(v=>v>0))].sort((a,b)=>a-b);
+  const api={reply,renderPlan,follow:q=>lastChat&&/^(?:and |what about |how about |instead |when |for |in |[0-9])/.test(q),clear:()=>{lastChat=false}};
+  // Ask the Data can use the model without mounting any Forecast controls.
+  if(chatOnly)return api;
   const controls=[
     ["cut","Cut in free delivery",0,100,.1,"%"],
     ["retention","Orders kept when fee returns",0,100,.1,"%"],
@@ -39,12 +193,19 @@ function createForecast(data) {
     ["aovGrowth","Weekly AOV growth",-3,3,.001,"%"]
   ];
   const slider=([id,l,min,max,step])=>`<label class="slider"><span>${l}<output id="v-${id}"></output></span><input type="range" min="${min}" max="${max}" step="${step}" id="f-${id}"></label>`;
-  const legacy=$("plan").innerHTML;
+  const legacy=$("plan").innerHTML.trim()||`
+    <p><b>${int(data.checks.forecast_total)} night deliveries</b> over four weeks if the final observed week repeats. The low and high scenarios use the smallest and largest observed weeks.</p>
+    <div class="scroll">${tab(["Week starting","Night orders","Low","High"],data.forecast.map(w=>[w.start,int(w.orders),int(w.low_scenario),int(w.high_scenario)]))}</div>
+    <h3>One-week forecast backtest</h3>
+    <p>Mean absolute error in orders for weeks 13–16. Each prediction used only earlier weeks.</p>
+    ${tab(["Method","Mean absolute error"],Object.entries(data.checks.mae).sort((a,b)=>a[1]-b[1]).map(([k,v])=>[({last:"Previous week",mean3:"Three-week mean",mean4:"Four-week mean","exp_0.5":"Exponential smoothing (0.5)"})[k],v.toFixed(2)]))}
+    <p class="note">Four backtest weeks give limited evidence. The daytime outlook uses the last four weeks as its baseline, so its night estimate differs.</p>`;
   $("plan").innerHTML=`
-  <div class="title ftitle"><div><span class="kicker">NIGHT SERVICE  /  SCENARIOS FROM 23 NOV 2026</span>
-    <h1>Run a forecast</h1></div>
-    <div class="choices" id="f-view"><button id="f-run-mode">Run scenarios</button><button id="f-history-mode">Weekly returns</button></div>
+  <div class="title ftitle"><div><span class="kicker">FORECASTS FROM 23 NOV 2026</span>
+    <h1 id="f-heading">Daytime demand</h1></div>
+    <div class="choices" id="f-view"><button id="f-day-mode">Daytime outlook</button><button id="f-run-mode">Night scenarios</button><button id="f-history-mode">Weekly returns</button></div>
   </div>
+  <div id="day-outlook"></div>
   <article id="scenario-chat">
     <div class="title"><h2>Ask the bot to run a test</h2><div class="fopts"><button class="link" id="grid-jump">Compare cuts ↓</button><button class="link" id="f-clear">Clear chat</button></div></div>
     <div id="f-messages" aria-live="polite"></div>
@@ -111,15 +272,22 @@ function createForecast(data) {
   <details id="base-forecast"><summary>Original four-week demand forecast and backtest · all cities</summary>${legacy}</details></div>`;
 
   habitStudy.explore();
-  function view(history){
+  mountDayOutlook($("day-outlook"),data);
+  function view(history,outlook=false){
+    if(chatOnly)return;
+    $("day-outlook").hidden=!outlook;
+    $("scenario-chat").hidden=outlook;
+    $("f-heading").textContent=outlook?"Daytime demand":history?"Weekly returns":"Night delivery scenarios";
+    $("f-day-mode").setAttribute("aria-pressed",outlook);
     $("f-history").hidden=!history;
-    $("f-simulator").hidden=history;
-    $("f-run-mode").setAttribute("aria-pressed",!history);
+    $("f-simulator").hidden=history||outlook;
+    $("f-run-mode").setAttribute("aria-pressed",!history&&!outlook);
     $("f-history-mode").setAttribute("aria-pressed",history);
   }
+  $("f-day-mode").onclick=()=>view(false,true);
   $("f-run-mode").onclick=()=>view(false);
   $("f-history-mode").onclick=()=>view(true);
-  view(false);
+  view(false,true);
 
   function sync(){
     $("f-active").textContent=chosen?presets[chosen][0]:"Custom scenario";
@@ -220,6 +388,7 @@ function createForecast(data) {
   }
 
   function renderPlan(){
+    if(chatOnly)return;
     sync();
     $("f-all-plans").hidden=true;
     const sim=S.project(state),base=S.project({...state,cut:0});
@@ -256,8 +425,6 @@ function createForecast(data) {
     chart(sim,base);
   }
 
-  const proxy=defaults("All").retention;
-  const rates=()=>[...new Set([8,10,state.cut,...more].filter(v=>v>0))].sort((a,b)=>a-b);
   function gridSummary(grid){
     const count=grid.filter(x=>x.first!==null).length;
     const months=grid.map(x=>x.month);
@@ -304,7 +471,8 @@ function createForecast(data) {
   }
   function resetPlan(){
     state=defaults("All");more=[];chartMode="cm";focus=4;lastChat=false;chosen="waiver";
-    $("f-messages").replaceChildren();renderPlan();
+    if(!chatOnly)$("f-messages").replaceChildren();
+    renderPlan();
   }
   function runPreset(key){
     view(false);
@@ -325,6 +493,11 @@ function createForecast(data) {
     if(/(?:show|compare|run|list) (?:all )?(?:the )?(?:presets|plans|experiments|scenarios|simulations)\b/.test(q)){
       view(false);
       const plans=Object.entries(presets).map(([key,[label,,patch]])=>({key,label,x:S.project({...defaults("All"),...patch})}));
+      if(chatOnly){
+        lastChat=false;
+        return "All cities · projected contribution over 26 weeks\n"+
+          plans.map(({label,x})=>label+" · "+whole(x.weeks[25].total)).join("\n");
+      }
       const table=$("f-all-plans");
       table.innerHTML='<h2>All six plans · all cities</h2><p class="note">Each row starts from the original costs and volumes. Select a plan to load its assumptions below.</p><div class="scroll">'+tab(
         ["Scenario","13 weeks","26 weeks","52 weeks","First week ≥0","Full recovery"],
@@ -336,6 +509,7 @@ function createForecast(data) {
     }
     const habit=habitStudy.answer(q);
     if(habit){
+      if(chatOnly)return habit.body;
       view(true);
       habitStudy.explore(habit.window);
       lastChat=false;
@@ -356,7 +530,7 @@ function createForecast(data) {
       view(false);
       more=Array.from({length:10},(_,i)=>6+i);
       update({cut:6,mode:"relative",cadence:1});lastChat=true;
-      return "Weekly waiver cuts · 26-week contribution at current costs and demand assumptions\n"+more.map(cut=>cut+"% · "+whole(S.project({...state,cut}).weeks[25].total)).join("\n")+"\nThe chart shows 6%. Pick any rate below.";
+      return "Weekly waiver cuts · 26-week contribution at current costs and demand assumptions\n"+more.map(cut=>cut+"% · "+whole(S.project({...state,cut}).weeks[25].total)).join("\n")+(chatOnly?"":"\nThe chart shows 6%. Pick any rate below.");
     }
     if(/(?:observed|same|continue).*?(?:decline|order trend)|orders keep falling/.test(q)){
       view(false);update({growth:trends.basket.cases[1].weekly_order_rate*100});lastChat=true;return summary();
@@ -375,6 +549,7 @@ function createForecast(data) {
     more=cuts;focus=4;update(patch);lastChat=true;
     if(parsed.all){
       const grid=S.compare(state,proxy,rates());
+      if(chatOnly)return titleCity()+" - "+gridSummary(grid);
       return titleCity()+" · "+gridSummary(grid)+" See Compare all scenarios in Forecast for weekly and four-week cuts, relative and percentage-point cuts, and 0%, 50%, 87.1% or 100% of affected orders staying paid.";
     }
     if(cuts.length<=1)return summary();
@@ -384,7 +559,7 @@ function createForecast(data) {
       return `${cutLabel(cut)} cut · ${whole(x.month)} in four weeks (${delta>0?"+":""}${whole(delta)} vs no cut). Week 4 alone: ${whole(x.week4.cm)}, ${pct(x.week4.freeRate)} free. Weekly break-even: ${x.first?milestone(x.first):"not reached within 52 weeks"}. Recovery: ${x.recovery?milestone(x.recovery):"not reached within 52 weeks"}. ${hurdle(x)}`;
     });
     return [`${titleCity()} · ${cadence()} · ${unit(active.retention*100)}% retained · ${unit(state.growth)}% weekly growth · ₹${state.fee} paid fee. First four weeks end 20 Dec 2026.`,...result,
-      ...(cuts.length>1?["The chart shows the first cut. Select another in the comparison table."]:[])].join("\n");
+      ...(!chatOnly&&cuts.length>1?["The chart shows the first cut. Select another in the comparison table."]:[])].join("\n");
   }
   function send(text){
     const response=reply(text);
@@ -420,6 +595,6 @@ function createForecast(data) {
     }
   }).observe($("f-graph"));
   renderPlan();
-  return {reply,renderPlan,follow:q=>lastChat&&/^(?:and |what about |how about |instead |when |for |in |[0-9])/.test(q),clear:()=>{lastChat=false}};
+  return api;
 }
 

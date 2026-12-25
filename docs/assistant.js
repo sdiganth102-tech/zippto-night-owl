@@ -122,7 +122,7 @@ function createAssistant(data,ref,trends){
       /(?:cut|reduce|lower|save)\D{0,10}(?:shift|store) costs?.*%/.test(q)&&!cost||
       /(?:^|\s)-\d+%/.test(other)||
       /(?:₹|rs\.?\s*)/.test(q)&&!cost&&!save)
-      return prompt("The saved cases use weekly relative cuts and 87.1% retention. Choose all stores with a shift cost, or 14 then 12 stores at the original cost. Custom inputs are available in Forecast.");
+      return prompt("The saved cases use weekly relative cuts and 87.1% retention. Choose all stores with a shift cost, or 14 then 12 stores at the original cost. Start a request with 'Run' for custom inputs.");
     const rates=range?Array.from({length:10},(_,i)=>i+6):cuts.length?cuts:[curr.cut];
     function lookup(cut){
       return cases[curr.staged?`${cut?"staged"+cut:"staged_no_cut"}|${curr.g}`:`${cut}|${curr.g}|${curr.cost}|${curr.save}`];

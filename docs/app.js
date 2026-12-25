@@ -67,18 +67,6 @@ function render(){
     if(city==="All"){$("city").value=b.dataset.detail;stores()}else $("store").value=b.dataset.detail;render();
   });
 }
-function details(){
-  const cs=data.checks;
-  habitStudy.render();
-  $("plan").innerHTML=`<span class="kicker">ALL CITIES  /  NIGHT ONLY  /  UNCHANGED SERVICE</span><h1>Four-week demand forecast</h1>
-  <div class="tiles">${tile("Expected deliveries",int(cs.forecast_total),"23 Nov – 20 Dec 2026") + tile("Orders per week","3,538","Latest weekly volume")+tile("Break-even per week","5,289","At current unit economics")}</div>
-  <article><h2>Planning baseline</h2><div class="scroll">${tab(["Week starting","Night orders","Observed low scenario","Observed high scenario"],data.forecast.map(x=>[x.start,int(x.orders),int(x.low_scenario),int(x.high_scenario)]))}</div>
-  <p>Only eight post-launch weeks are available. A flat forecast repeats the last week. The scenarios replay the minimum and maximum weeks seen to date. Demand can fall outside that range.</p></article>
-  <article><h2>Rolling one-week backtest</h2><p>Mean absolute error in orders over four predictions for weeks 13–16. Each prediction used earlier weeks only.</p>
-  ${tab(["Method","Mean absolute error"],Object.entries(cs.mae).sort((a,b)=>a[1]-b[1]).map(([k,x])=>[({last:"Previous week",mean3:"Three-week mean",mean4:"Four-week mean","exp_0.5":"Exponential smoothing (0.5)"})[k],x.toFixed(2)]))}
-  <p class="note">A small difference on four tests provides limited evidence. Service changes, festivals and price changes may shift demand.</p></article>`;
-
-}
 // Nearest-example intent classifier for paraphrases outside the exact metric names.
 // Fit inverse document frequencies in the browser. No question leaves the device.
 const inferMetric=(()=>{
@@ -118,7 +106,7 @@ function answer(raw){
     return planner.reply(q);
   }
   planner.clear();
-  if(/forecast|predict/.test(q))return "Across all cities, the baseline is 3,538 night orders per week, or 14,152 over 23 November to 20 December. See Forecast for the backtest.";
+  if(/forecast|predict/.test(q))return "Across all cities, the baseline is 3,538 night orders per week, or 14,152 over 23 November to 20 December.";
   if(/conversion|lift|experiment|waiver/.test(q))return "Across all assigned users in weeks 9–16, free delivery raised night orders per user by 14.85% (95% interval 10.09% to 19.83%). Conversion rose 0.35 percentage points (p = 0.377). Night contribution before shared costs fell ₹12.48 per user.";
   if(/daytime.*night users|night users.*day/.test(q))return "Over weeks 9–16, night buyers placed 3.439 daytime orders each versus 3.437 for everyone else. The difference was inconclusive. Customers selected themselves into night ordering.";
   if(/break.even|breakeven/.test(q))return "Network break-even at the observed night mix requires about 47.2 orders per store per night versus 32.7 observed.";
@@ -255,7 +243,8 @@ function start(payload){
   $("reset").onclick=reset;
   $("ask").onsubmit=e=>{e.preventDefault();if($("q").value.trim())ask($("q").value.trim())};
   setupAssistant();
-  details();planner=createForecast(data);reset();
+  habitStudy.render();
+  planner=createForecast(data);reset();
   const target=document.body.dataset.start||location.hash.slice(1);
   page(target==="forecast"?"plan":target==="chat"?"chat":target==="experiment"?"test":"explore");$("loading").hidden=true;
 }

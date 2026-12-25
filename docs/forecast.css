@@ -1,4 +1,53 @@
 /* The simulator shares the Overview palette. Its state is independent of actual-order filters. */
+#day-outlook {margin:20px 0}
+#day-outlook p {max-width:none;margin:4px 0}
+#day-outlook .choices {width:fit-content;gap:4px}
+#day-outlook .choices button {padding:8px 12px;white-space:normal;flex:auto}
+#day-outlook .day-top,.day-dates,.day-values,.day-readout {display:flex;align-items:center;gap:12px;justify-content:space-between}
+#day-outlook .day-top {flex-wrap:wrap}
+.day-dates {font-size:13px;color:var(--muted);margin:18px 0 10px;justify-content:flex-start;gap:18px;flex-wrap:wrap}
+.day-dates b {color:#51638d}
+.day-dates b+b {color:#007669}
+.day-dates b:before {content:"";display:inline-block;background:currentColor;width:9px;height:9px;margin-right:6px;border-radius:50%}
+.day-dates span {margin-left:auto}
+.day-panels {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#plan .day-panels article {margin:0}
+.day-panels h3 {font-size:16px}
+.day-values {justify-content:flex-start;font-size:15px;margin:6px 0;gap:9px;flex-wrap:wrap}
+.day-values strong {color:#51638d;font-size:clamp(19px,2vw,26px);letter-spacing:-.6px}
+.day-values strong+strong {color:#007669}
+.day-values b {margin-left:auto;font-size:14px}
+.day-plot {position:relative}
+.day-plot svg {display:block;width:100%}
+.day-plot text {font:12px 'Segoe UI',sans-serif;fill:#4e6573}
+.day-plot path {stroke:#dae6e6}
+.day-plot .day-divider {stroke:#738a96;stroke-dasharray:4 3}
+.day-plot .day-side-0 {color:#51638d}
+.day-plot .day-side-1 {color:#007669}
+.day-plot polyline {fill:none;stroke:currentColor;stroke-width:3;stroke-linejoin:round}
+.day-plot circle {fill:currentColor;stroke:white;stroke-width:1.5}
+.day-plot button {position:absolute;height:98%;top:1%;transform:translateX(-50%);background:transparent;padding:0}
+.day-plot button[aria-pressed=true] {background:#19545410}
+.day-readout {font-size:13px;padding:8px 10px;background:#f1f5f5;border-radius:8px;margin-top:6px}
+.day-projection .choices {margin:14px 0 9px}
+.day-projection th,.day-projection td {padding:8px}
+.day-projection tr:nth-last-child(-n+2) {font-weight:700;background:#eff7f4}
+#day-outlook .day-limit {font-size:13px;color:var(--muted);margin-top:14px}
+.day-projection details {font-size:13px;padding:10px 14px}
+@media(max-width:800px){
+ .day-panels {grid-template-columns:1fr}
+ .day-dates {gap:6px 12px;font-size:12px}
+ .day-dates span {width:100%}
+ #plan #f-view {width:100%;gap:2px}
+ #plan #f-view button {white-space:normal;padding:8px 4px}
+ .day-plot text {font-size:13px}
+ #day-outlook .choices {width:100%;flex-wrap:nowrap}
+ #day-outlook .choices button {font-size:12px;padding:6px 8px}
+ .day-projection .day-top label {display:flex;align-items:center;gap:10px}
+ .day-projection .day-top select {width:auto;margin-top:0}
+ .day-projection th,.day-projection td {padding:8px 2px;font-size:11px;white-space:normal}
+ .day-projection td:not(:first-child) {white-space:nowrap}
+}
 #plan .ftitle,.fopts,#f-legend,.choices,.slider span,#f-detail{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 #f-tiles,.flayout{display:grid;gap:14px;margin-top:18px;grid-template-columns:repeat(4,minmax(0,1fr))}
 #f-tiles .tile strong{font-size:clamp(20px,2vw,27px)}

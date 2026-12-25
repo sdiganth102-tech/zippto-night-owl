@@ -168,7 +168,31 @@ print("Aggregate cells",len(cube),"smallest buyer count",min(v[4] for v in cube.
 summary=o.groupby(["week","city","hour_band"]).agg(orders=("gmv","size"),gmv=("gmv","sum"),
     net_gmv=("net_gmv","sum"),contribution=("cm","sum"),on_time=("on_time","sum"))
 summary.round(4).to_csv(out/"city_week.csv")
+# Experiment 4.1 uses full IST days on each side of the first night purchase.
+first_night=n.groupby("customer_id").date.min()
+early=first_night[first_night < pd.Timestamp("2026-10-26")]
+relative=(o.date-o.customer_id.map(early)).dt.days
+def buyer_window(lo,hi):
+    rows=o[relative.between(lo,hi)]
+    return dict(orders=len(rows)/len(early), day=rows.hour_band.eq("day").sum()/len(early),
+                gmv=rows.gmv.sum()/len(early))
+
+subsequent=relative.between(1,28)
+def return_rate(mask):
+    return 100*o.loc[mask,"customer_id"].nunique()/len(early)
+
+cohort=dict(count=len(early), before=buyer_window(-28,-1), after=buyer_window(1,28),
+            returned=return_rate(subsequent), nightReturned=return_rate(subsequent & isnight))
+# Experiment 4.2 keeps all assigned customers, including those with no deliveries.
+followups=dict(cohort=cohort, night=dict(repeat=effect(100*u.n.ge(2))),
+               all=dict(spend=effect(sumuser(o[o.since_launch],"gmv"))))
+# Four-week outlook needs discounts separately from the existing contribution aggregates.
+latest = o[o.week.between(13,16)]
+outlook_basis = {"goodsRate":price["gross_margin_on_goods"],
+                 "discounts":latest.groupby("hour_band").discount.sum().round(2).to_dict()}
 payload={"cube":cube,"stores":stores.groupby("city").store_id.apply(list).to_dict(),
+         "outlookBasis":outlook_basis,
+         "followups":followups,
          "effects":res,"weeks":weekly,"forecast":forecast,"cohorts":habit,"checks":checks}
 (public/"metrics.json").write_text(json.dumps(payload,separators=(",",":"),allow_nan=False),encoding="utf-8")
 
